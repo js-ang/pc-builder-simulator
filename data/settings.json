@@ -1,0 +1,17 @@
+{
+  "myrPerUsd": 4.159,
+  "myrRateDate": "2026-12-24",
+  "myrRateSource": "https://www.smartcalculator.sg/calculators/usd-to-myr-converter",
+  "reference": {
+    "note": "A score of 100 means equal to the fastest part listed here when the site launched. Keep these numbers fixed so old and new scores stay comparable. Newer parts can score above 100.",
+    "date": "2026-12-27",
+    "fps1080": 203.8,
+    "fps1440": 167.3,
+    "fps2160": 110.8,
+    "cpuFpsAt100": 210,
+    "gpuBlender": 14966.1,
+    "cpuBlender": 663.1,
+    "premiere": 11047,
+    "aiTokens": 263.63
+  }
+}

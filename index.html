@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Choose PC parts, see them fitted together in 3D, and check whether they work together and how fast the PC would be." />
+    <meta name="theme-color" content="#0f141b" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='3' fill='%23ffe2b0'/%3E%3Ccircle cx='16' cy='12' r='6' fill='%230f141b'/%3E%3Crect x='10' y='22' width='12' height='3' fill='%230f141b'/%3E%3C/svg%3E" />
+    <title>PC builder simulator</title>
+  </head>
+  <body>
+    <main id="app">
+      <aside id="parts" aria-label="Parts">
+        <h1>PC builder simulator</h1>
+        <div id="lists"></div>
+      </aside>
+      <section id="stage" aria-label="3D view">
+        <button id="back" type="button" class="plain" hidden>Back to the PC</button>
+        <p id="hint"></p>
+        <div id="tip" hidden></div>
+      </section>
+      <aside id="side" aria-label="Results">
+        <div id="results"></div>
+        <div id="total"></div>
+      </aside>
+      <div id="announce" role="alert" class="unseen"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

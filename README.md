@@ -35,7 +35,7 @@ GitHub then checks the file and updates the site in a few minutes. If something 
 - **`line`** (optional): the product line without the brand, such as `TUF Gaming`. Graphics cards use it in the brand menu.
 - **`specNote`** (optional): a sentence shown under the specifications, for example when a value is typical and not from the maker.
 - **Benchmarks** (`bench` in `cpu.json` and `gpu-chips.json`): use published results only, from the same pages as the other parts, and put the link in `sources`. If there is no result yet, write `null`. The site then says "No benchmark yet" and gives no score for that part.
-  - Processors: `gaming`, `singleCore` and `multiCore` are percentages from [Tom's Hardware](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html). When a new fastest chip arrives, Tom's percentages shift for every chip, so update them all together.
+  - Processors: `gaming`, `singleCore` and `multiCore` are percentages from [Tom's Hardware](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html). When a new fastest chip arrives, Tom's percentages shift for every chip, so update them all together. If a chip is not in that table, use a review that tested it next to its closest relatives: divide its result by a relative's result, multiply by the relative's percentage here, average over up to three relatives, and say so in `note`. Checked on chips with known figures, this was off by about 2% for gaming, 1% for single-core and 5% for multi-core on average. Do not use a Ryzen 5 7600X as the relative for `singleCore` or `multiCore`: Tom's table lists it far below their own reviews, so the review figures are used.
   - Graphics cards: `fps1080`, `fps1440` and `fps2160` are average frames per second at ultra settings from [Tom's Hardware](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html).
   - `blender`: median for Blender 4.5 from [Blender Open Data](https://opendata.blender.org/).
   - `premiere`: overall Premiere Pro score from [Puget Systems](https://www.pugetsystems.com/labs/articles/2025-consumer-gpu-content-creation-roundup/).
@@ -67,7 +67,7 @@ In the repository, open **Settings**, then **Pages**, and choose **GitHub Action
 ## Sources and licences
 
 - Part specifications come from [BuildCores OpenDB](https://github.com/buildcores/buildcores-open-db), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Changes: a selection was made, some values were corrected from maker pages, and prices, benchmarks, heat ratings, and case radiator and fan details were added. The files in `data` are shared under the same licence, which does not allow commercial use.
-- Benchmark figures come from Tom's Hardware, Puget Systems, Blender Open Data (CC0) and llama.cpp community results. Each part links to its sources.
+- Benchmark figures come from Tom's Hardware, ComputerBase, Notebookcheck, 3DNews, Puget Systems, Blender Open Data (CC0) and llama.cpp community results. Each part links to its sources.
 - Prices were collected on 27 December 2026 from the pages linked on each part. Where no newer US price was found, the price is from July 2025 ([pc-part-dataset](https://github.com/docyx/pc-part-dataset)) and the part says so. Most graphics cards show the cheapest price for their chip.
 - [Three.js](https://threejs.org) (MIT) draws the 3D models. The typeface is [Saira](https://github.com/Omnibus-Type/Saira) (SIL Open Font License).
 

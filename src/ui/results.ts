@@ -43,7 +43,7 @@ export function buildSummary(s: Summary): HTMLElement[] {
     if (score.state === 'ready') {
       const word = score.overall < 25 ? 'Basic PC' : score.overall < 45 ? 'Solid everyday PC' : score.overall < 65 ? 'Fast PC' : score.overall < 85 ? 'High-end PC' : 'Among the fastest';
       out.push(top(String(score.overall), word, `100 matches the fastest parts on sale in ${new Date(settings.reference.date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}.`, 'ready'));
-    } else out.push(top('', 'No benchmark yet', `No published results for ${score.missing.join(' and ')}, so there is no score.`, 'waiting'));
+    } else out.push(top('', 'No benchmark yet', `There is no published ${score.missing.join(', and no ')}, so there is no overall score.`, 'waiting'));
     out.push(issueList(s.issues));
     const groups = [...new Set(score.tasks.map((t) => t.group))];
     out.push(h('section', { class: 'tasks' }, h('h2', null, 'What it can do'), ...groups.flatMap((g) => [
@@ -92,6 +92,8 @@ export function methodDialog(): HTMLDialogElement {
     h('p', null, 'Half is gaming, averaged over 1080p, 1440p and 4K. Multi-core work counts 20%, single-core work 15% and graphics rendering 15%. The reference for 100 stays fixed, so newer parts can score higher.'),
     h('h3', null, 'Games'),
     h('p', null, "Frame rates are averages at ultra settings in Tom's Hardware's test games. Your own games will differ. The slower of the graphics card and the processor sets the figure shown."),
+    h('h3', null, 'Processors'),
+    h('p', null, "Most processor figures are percentages from Tom's Hardware's ranking table. Processors missing from it use another published test, converted to the same scale through processors that both tested. Predicting known processors this way was off by about 2% for gaming, 1% for single-core and 5% for multi-core on average. The note on each processor says which test was used."),
     h('h3', null, 'Other tasks'),
     h('p', null, 'Each task mixes the results that matter for it, for example Premiere Pro and multi-core results for video editing. The weights are this site\'s own choice. Too little memory, or having only a hard drive, lowers a rating. Extra memory, faster memory, faster drives, the case, fans and power supply do not raise it.'),
     h('h3', null, 'Fit checks'),
@@ -104,6 +106,7 @@ export function methodDialog(): HTMLDialogElement {
     h('ul', null,
       h('li', null, 'Part specifications: ', a('https://github.com/buildcores/buildcores-open-db', 'BuildCores OpenDB'), ', used under ', a('https://creativecommons.org/licenses/by-nc-sa/4.0/', 'CC BY-NC-SA 4.0'), '. A selection was made, some values were corrected and prices, benchmarks and case details were added. The parts files here carry the same licence.'),
       h('li', null, 'Games and processor results: ', a('https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html', "Tom's Hardware graphics cards"), ' and ', a('https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html', 'processors')),
+      h('li', null, 'Processors missing from that table: Tom\'s Hardware reviews, ', a('https://www.computerbase.de/artikel/prozessoren/', 'ComputerBase'), ', ', a('https://www.notebookcheck.net/Mobile-Processors-Benchmark-List.2436.0.html', 'Notebookcheck'), ' and 3DNews. Each processor links to its own source.'),
       h('li', null, 'Rendering: ', a('https://opendata.blender.org/', 'Blender Open Data'), ' (CC0), median results in Blender 4.5'),
       h('li', null, 'Premiere Pro: ', a('https://www.pugetsystems.com/labs/articles/2025-consumer-gpu-content-creation-roundup/', 'Puget Systems')),
       h('li', null, 'Local AI: ', a('https://github.com/ggml-org/llama.cpp/discussions/10879', 'llama.cpp community results'))),

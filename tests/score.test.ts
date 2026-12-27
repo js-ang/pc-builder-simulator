@@ -49,7 +49,7 @@ describe('score', () => {
     const r = ready(goodBuild({ gpu: part('gpu', 'RTX 4060 Ventus') }));
     expect(r.task('ai')).toMatchObject({ rating: null, verdict: 'No benchmark yet' });
     const cpu = part('cpu', '9800X3D');
-    expect(score(goodBuild({ cpu: { ...cpu, name: 'New chip', bench: { ...cpu.bench, gaming: null } } }))).toMatchObject({ state: 'no-benchmark', missing: ['New chip'] });
+    expect(score(goodBuild({ cpu: { ...cpu, name: 'New chip', bench: { ...cpu.bench, gaming: null } } }))).toMatchObject({ state: 'no-benchmark', missing: ['gaming result for the New chip'] });
   });
   it('works for every processor and graphics chip in the lists', () => {
     const chips = [...new Map(PARTS.gpu.map((g) => [`${g.chip} ${g.vramGB}`, g])).values()];

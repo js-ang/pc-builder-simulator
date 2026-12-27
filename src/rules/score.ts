@@ -115,8 +115,12 @@ export function scoreBuild(b: Build, issues: Issue[], s: Settings): ScoreResult 
   const overall = mix([mix([g1, 1], [g2, 1], [g4, 1]), 0.5], [cpu.multiCore, 0.2], [cpu.singleCore, 0.15], [gpuBlender, 0.15]);
   if (overall === null) {
     const none: string[] = [];
-    if ([cpu.gaming, cpu.singleCore, cpu.multiCore].includes(null)) none.push(b.cpu!.name);
-    if ([gpu.fps1080, gpu.fps1440, gpu.fps2160, gpu.blender].includes(null)) none.push(b.gpu!.name);
+    const need = (name: string, results: [string, boolean][]) => {
+      const kinds = results.filter(([, known]) => !known).map(([kind]) => kind);
+      if (kinds.length) none.push(`${kinds.join(' or ')} result for the ${name}`);
+    };
+    need(b.cpu!.name, [['gaming', cpu.gaming !== null], ['single-core', cpu.singleCore !== null], ['multi-core', cpu.multiCore !== null]]);
+    need(b.gpu!.name, [['gaming', ![gpu.fps1080, gpu.fps1440, gpu.fps2160].includes(null)], ['rendering', gpu.blender !== null]]);
     return { state: 'no-benchmark', missing: none, tasks };
   }
   return { state: 'ready', overall: Math.round(overall), tasks };

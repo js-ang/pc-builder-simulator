@@ -93,6 +93,8 @@ export interface Motherboard extends PartBase {
   m2Slots: number;
   sataPorts: number;
   color: string;
+  /** Optional: how well a review says the board, or the one it follows, powers strong processors. */
+  cpuPower?: { level: 'basic' | 'full'; source: string };
 }
 
 export interface Ram extends PartBase {

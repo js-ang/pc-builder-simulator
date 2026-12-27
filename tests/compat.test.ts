@@ -57,6 +57,16 @@ describe('compatibility', () => {
     expect(all(goodBuild({ cooler, case: part('case', 'Fractal Design North'), gpu: part('gpu', 'Dual GeForce RTX 5070') }))).toEqual([]);
     expect(all(goodBuild({ cooler, case: part('case', 'Fractal Design North'), gpu: part('gpu', 'RTX 5080') }))).toEqual(['warning:radiator-gpu']);
   });
+  it('warns when a basic motherboard gets a strong processor', () => {
+    const has = (cpu: string, motherboard: string) => all({ cpu: part('cpu', cpu), motherboard: part('motherboard', motherboard), storage: [], fan: [] }).includes('warning:board-power');
+    expect(has('9950X', 'MSI Pro A620M-E')).toBe(true);
+    expect(has('Ryzen 5 9600X', 'MSI Pro A620M-E')).toBe(false);
+    expect(has('9950X', 'Gigabyte A620M Gaming X')).toBe(false);
+    expect(has('9950X', 'ASUS TUF Gaming B850-Plus WiFi')).toBe(false);
+    expect(has('i9-14900K', 'ASRock B760M-HDV/M.2')).toBe(true);
+    expect(has('i9-14900K', 'MSI MAG B760 Tomahawk WiFi')).toBe(false);
+    expect(has('i9-14900K', 'MSI Pro A620M-E')).toBe(false); // the socket conflict says it all
+  });
   it('compares cooler ratings with processor power', () => {
     const hot = goodBuild({ cpu: part('cpu', '14900K'), motherboard: part('motherboard', 'Z790 Tomahawk') });
     expect(all({ ...hot, cooler: part('cooler', 'Pure Rock LP') })).toEqual(['warning:cooler-power']);

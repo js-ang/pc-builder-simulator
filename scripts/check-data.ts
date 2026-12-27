@@ -84,7 +84,7 @@ const DETAILS: Record<string, Rule> = {
 export const RULES: Record<string, Record<string, Rule>> = {
   cpu: { socket: SOCKET, cores: num, threads: num, baseGHz: num, boostGHz: num, basePowerW: num, maxPowerW: num, memoryTypes: list(MEMORY), integratedGraphics: orNull(text), bench: bench('gaming', 'singleCore', 'multiCore', 'blender') },
   gpu: { chip: text, vramGB: num, lengthMm: num, slots: num, fans: num, powerW: num, connectors: plugs, color: text },
-  motherboard: { socket: SOCKET, chipset: text, formFactor: BOARD, memoryType: MEMORY, memorySlots: num, maxMemoryGB: num, m2Slots: count, sataPorts: count, color: text },
+  motherboard: { socket: SOCKET, chipset: text, formFactor: BOARD, memoryType: MEMORY, memorySlots: num, maxMemoryGB: num, m2Slots: count, sataPorts: count, color: text, cpuPower: maybe(group({ level: one('basic', 'full'), source: url })) },
   ram: { memoryType: MEMORY, speedMTs: num, casLatency: num, sticks: num, gbPerStick: num, rgb: bool, color: text },
   storage: { kind: one('NVMe SSD', 'SATA SSD', 'HDD'), formFactor: one('M.2', '2.5-inch', '3.5-inch'), interface: text, capacityGB: num, readMBs: orNull(num) },
   psu: { wattageW: num, formFactor: PSU_SIZE, lengthMm: num, efficiency: text, modular: bool, connectors: plugs, color: text },

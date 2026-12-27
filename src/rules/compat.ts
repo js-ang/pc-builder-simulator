@@ -1,5 +1,5 @@
 import { t } from '../i18n.ts';
-import type { Build, Category, Cooler, FanSide, Issue, Mount, PcCase } from '../types.ts';
+import type { Build, Category, Cooler, FanSide, Issue, Motherboard, Mount, PcCase } from '../types.ts';
 
 /** Power set aside for the motherboard, memory, drives and fans. */
 export const OTHER_PARTS_W = 75;
@@ -110,6 +110,12 @@ export function coolingPower(c: Cooler): { watts: number; estimate: boolean } {
   return about(c.fans > 1 || (c.fanSizeMm >= 140 && tall >= 155) ? 240 : 180);
 }
 
+/** Chipsets made for low-cost boards. AMD, for one, only asks A620 boards to power 65 W processors. */
+const ENTRY_CHIPSET = /\b(A520|A620|B840|H810)$/;
+const STRONGER_BOARDS: Record<string, string[]> = { AM4: ['B550', 'X570'], AM5: ['B850', 'X870'], LGA1700: ['Z790'], LGA1851: ['B860', 'Z890'] };
+/** Boards with a simple power supply for the processor, best kept to 65 W models. */
+export const basicPower = (m: Motherboard) => (m.cpuPower ? m.cpuPower.level === 'basic' : ENTRY_CHIPSET.test(m.chipset));
+
 export function checkBuild(b: Build): Issue[] {
   const out: Issue[] = [];
   const add = (level: Issue['level'], code: string, parts: Category[], title: string, fix: string) =>
@@ -123,6 +129,14 @@ export function checkBuild(b: Build): Issue[] {
     add('error', 'socket', ['cpu', 'motherboard'],
       t(`${cpu.name} does not fit the ${mb.name}`, `${cpu.name} 装不进 ${mb.name}`),
       t(`The processor uses socket ${cpu.socket}, but the board has ${mb.socket}. Choose an ${cpu.socket} motherboard or a processor for ${mb.socket}.`, `处理器使用 ${cpu.socket} 插槽，但主板是 ${mb.socket}。请选择 ${cpu.socket} 主板，或适用于 ${mb.socket} 的处理器。`));
+  }
+  if (cpu && mb && socketOk && cpu.basePowerW > 65 && basicPower(mb)) {
+    const better = STRONGER_BOARDS[mb.socket];
+    add('warning', 'board-power', ['motherboard', 'cpu'],
+      t(`${mb.name} may not give the ${cpu.name} full power`, `${mb.name} 可能无法为 ${cpu.name} 提供足够的供电`),
+      [t('Basic boards like this one are best with 65 W processors.', '这类入门主板最适合 65 W 的处理器。'),
+        t(`This processor needs ${cpu.basePowerW} W at base speed and can use up to ${cpu.maxPowerW} W, so it may run slower or the board may get hot.`, `这款处理器在基础频率下需要 ${cpu.basePowerW} W，最高可达 ${cpu.maxPowerW} W，所以可能会降速，主板也可能过热。`),
+        better ? t(`Check the board maker's list of supported processors, or choose a stronger board, such as ${better.join(' or ')}.`, `请查看主板厂商的处理器支持列表，或选择供电更强的主板，例如 ${better.join(' 或 ')}。`) : t("Check the board maker's list of supported processors.", '请查看主板厂商的处理器支持列表。')].join(t(' ', '')));
   }
   if (b.ram && mb && b.ram.part.memoryType !== mb.memoryType) {
     add('error', 'memory-type', ['ram', 'motherboard'],

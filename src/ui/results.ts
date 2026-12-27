@@ -8,7 +8,7 @@ import { h } from './dom.ts';
 import { TERMS, type Term } from './terms.ts';
 import { TERMS_ZH } from './terms.zh.ts';
 
-const level = (l: Issue['level']) => ({ error: t('Does not fit', '不兼容'), warning: t('Check this', '请留意'), note: t('Not checked', '未检查') })[l];
+const level = (l: Issue['level']) => ({ error: t('Does not fit', '不兼容'), warning: t('Check this', '请留意') })[l];
 /** The lesson behind a word, in the page's language. */
 export const lesson = (key: Term) => (lang() === 'zh' ? TERMS_ZH : TERMS)[key];
 
@@ -129,6 +129,7 @@ export function methodDialog(): HTMLDialogElement {
     h('p', null, '每种用途会综合与它相关的成绩，例如视频剪辑使用 Premiere Pro 和多核成绩。各项比重由本网站自行决定。内存太少或只有机械硬盘会降低评分。更大或更快的内存、更快的硬盘、机箱、风扇和电源不会提高评分。'),
     h('h3', null, '兼容检查'),
     h('p', null, '尺寸、插槽和接口来自公开规格。功耗是处理器和显卡的最大功耗，再加上其他部件的 75 W。风扇和冷排的空间是简化计算，购买前请查看机箱说明书。'),
+    h('p', null, '过热提醒会比较散热器的官方散热能力和处理器的最大功耗。没有官方数据时，会参考厂商为类似尺寸散热器公布的数字做保守估算。室温和机箱风道也会有影响。'),
     h('h3', null, '3D 模型'),
     h('p', null, '模型使用真实尺寸，并按照各产品系列的外观制作。部分根据产品照片绘制，其他根据一般了解绘制，所以小细节可能与实物不同。'),
     h('h3', null, '价格'),
@@ -158,6 +159,7 @@ export function methodDialog(): HTMLDialogElement {
     h('p', null, 'Each task mixes the results that matter for it, for example Premiere Pro and multi-core results for video editing. The weights are this site\'s own choice. Too little memory, or having only a hard drive, lowers a rating. Extra memory, faster memory, faster drives, the case, fans and power supply do not raise it.'),
     h('h3', null, 'Fit checks'),
     h('p', null, 'Sizes, sockets, slots and plugs come from published specifications. Power draw adds the processor and graphics card maximums plus 75 W for everything else. Fan and radiator space is a simplified count, so check the case manual before buying.'),
+    h('p', null, "The overheating reminder compares the cooler's official heat rating with the processor's maximum power. When no official rating is on file, it uses a careful estimate based on what makers publish for coolers of a similar size. Room temperature and case airflow also matter."),
     h('h3', null, '3D models'),
     h('p', null, 'Models use the real sizes and follow the look of each product line. Some were drawn from product photos and others from general knowledge, so small details can differ from the real product.'),
     h('h3', null, 'Prices'),

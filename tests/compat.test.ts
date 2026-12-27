@@ -59,11 +59,16 @@ describe('compatibility', () => {
   });
   it('compares cooler ratings with processor power', () => {
     const hot = goodBuild({ cpu: part('cpu', '14900K'), motherboard: part('motherboard', 'Z790 Tomahawk') });
-    expect(all({ ...hot, cooler: part('cooler', 'Pure Rock LP') })).toContain('error:cooler-power');
+    expect(all({ ...hot, cooler: part('cooler', 'Pure Rock LP') })).toEqual(['warning:cooler-power']);
     expect(all({ ...hot, cooler: part('cooler', 'AK400') })).toContain('warning:cooler-power');
     expect(all({ ...hot, cooler: part('cooler', 'FX360') })).toEqual([]);
-    expect(all({ ...hot, cooler: part('cooler', 'NH-U12A') })).toEqual(['note:cooler-unrated']);
-    expect(errors(goodBuild({ cpu: part('cpu', '265K'), motherboard: part('motherboard', 'Z890'), cooler: part('cooler', 'Pure Rock LP') }))).toEqual(['cooler-socket', 'cooler-power']);
+    // No official rating: judged by size
+    expect(all({ ...hot, cooler: part('cooler', 'NH-U12S redux') })).toEqual(['warning:cooler-power']);
+    expect(all({ ...hot, cooler: part('cooler', 'NH-L9x65') })).toEqual(['warning:cooler-power']);
+    expect(checkBuild({ ...hot, cooler: part('cooler', 'NH-L9x65') })[0]!.title).toContain('likely to overheat');
+    expect(all({ ...hot, cooler: part('cooler', 'NZXT Kraken 360') })).toEqual([]);
+    expect(all(goodBuild({ cooler: part('cooler', 'NH-U12S redux') }))).toEqual([]);
+    expect(errors(goodBuild({ cpu: part('cpu', '265K'), motherboard: part('motherboard', 'Z890'), cooler: part('cooler', 'Pure Rock LP') }))).toEqual(['cooler-socket']);
   });
   it('checks watts and plugs', () => {
     expect(estimatedPowerW(goodBuild())).toBe(162 + 300 + 75);
@@ -89,7 +94,7 @@ describe('compatibility', () => {
     expect(errors(goodBuild({ case: part('case', 'Lancool 207'), fan: [{ part: tf120, qty: 1 }] }))).toEqual([]);
     expect(errors(goodBuild({ case: part('case', 'GT302'), cooler: undefined, fan: [{ part: tf120, qty: 1 }] }))).toEqual([]);
     expect(errors(goodBuild({ case: part('case', 'GT302'), cooler: undefined, fan: [{ part: p12, qty: 4 }] }))).toEqual(['fan-count']);
-    expect(all(goodBuild({ case: hyperion, cooler: ryujin, fan: [{ part: tf120, qty: 1 }] }))).toEqual(['note:cooler-unrated']);
+    expect(all(goodBuild({ case: hyperion, cooler: ryujin, fan: [{ part: tf120, qty: 1 }] }))).toEqual([]);
     expect(all(goodBuild({ case: hyperion, cooler: ryujin, fan: [{ part: tf120, qty: 2 }] }))).toContain('warning:fan-radiator');
     expect(fanPlan(hyperion, { 140: 4, 120: 3 }, { mount: 'top', sizeMm: 360 })).toMatchObject({ front: { 140: 3 }, rear: { 140: 1 }, side: { 120: 3 } });
     expect(errors(goodBuild({ case: hyperion, fan: [{ part: tf120, qty: 3 }] }))).toEqual(['fan-count']);

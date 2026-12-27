@@ -1,5 +1,5 @@
 import { t } from '../i18n.ts';
-import type { Build, Category, FanSide, Issue, Mount, PcCase } from '../types.ts';
+import type { Build, Category, Cooler, FanSide, Issue, Mount, PcCase } from '../types.ts';
 
 /** Power set aside for the motherboard, memory, drives and fans. */
 export const OTHER_PARTS_W = 75;
@@ -93,6 +93,21 @@ function fansFit(c: PcCase, fans: Record<string, number>, radiator: Radiator | n
   const fan = radiator && radiator.sizeMm % 140 === 0 ? 140 : 120;
   const taken = radiator && c.fanMounts[fan] ? radiator.sizeMm / fan / c.fanMounts[fan]! : 0;
   return fanShare(c, fans) + taken <= 1.001;
+}
+
+/**
+ * How much processor heat a cooler can handle. Without a rating from the maker, this is a
+ * careful estimate by size, taken from what makers publish for similar coolers.
+ */
+export function coolingPower(c: Cooler): { watts: number; estimate: boolean } {
+  if (c.ratedW !== null) return { watts: c.ratedW, estimate: false };
+  const about = (watts: number) => ({ watts, estimate: true });
+  if (c.radiatorMm) return about(c.radiatorMm >= 360 ? 300 : c.radiatorMm >= 240 ? 250 : 180);
+  const tall = c.heightMm!;
+  if (tall <= 40) return about(65);
+  if (!c.fans || tall <= 50 || (tall <= 80 && c.fanSizeMm < 120)) return about(95);
+  if (tall <= 80 || c.fanSizeMm < 120) return about(130);
+  return about(c.fans > 1 || (c.fanSizeMm >= 140 && tall >= 155) ? 240 : 180);
 }
 
 export function checkBuild(b: Build): Issue[] {
@@ -208,18 +223,19 @@ export function checkBuild(b: Build): Issue[] {
       t(`It fits ${cooler.sockets.join(', ')}.`, `它支持 ${cooler.sockets.join('、')}。`));
   }
   if (cooler && cpu) {
-    if (cooler.ratedW === null) {
-      add('note', 'cooler-unrated', ['cooler'],
-        t('Cooling power not checked', '未检查散热能力'),
-        t(`There is no heat rating on file for the ${cooler.name}, so it can't be compared with this processor.`, `没有 ${cooler.name} 的散热能力数据，所以无法和这款处理器比较。`));
-    } else if (cooler.ratedW < cpu.basePowerW) {
-      add('error', 'cooler-power', ['cooler', 'cpu'],
-        t(`${cooler.name} is too weak for the ${cpu.name}`, `${cooler.name} 压不住 ${cpu.name}`),
-        t(`It is rated for ${cooler.ratedW} W and the processor needs ${cpu.basePowerW} W at base speed.`, `它的散热能力是 ${cooler.ratedW} W，而处理器在基础频率下就需要 ${cpu.basePowerW} W。`));
-    } else if (cooler.ratedW < cpu.maxPowerW) {
+    const { watts, estimate } = coolingPower(cooler), max = cpu.maxPowerW, atBase = watts < cpu.basePowerW;
+    const handles = estimate
+      ? t(`Coolers of this size usually handle about ${watts} W (an estimate, as there is no official rating on file).`, `这种尺寸的散热器通常能应付约 ${watts} W（这是估算，因为没有官方数据）。`)
+      : t(`This cooler is rated for ${watts} W.`, `这款散热器的散热能力是 ${watts} W。`);
+    const choose = t(`Choose a cooler for at least ${max} W.`, `请选择至少能应付 ${max} W 的散热器。`);
+    if (atBase) {
       add('warning', 'cooler-power', ['cooler', 'cpu'],
-        t('Processor may slow down under long heavy loads', '长时间高负载时，处理器可能会降速'),
-        t(`The cooler is rated for ${cooler.ratedW} W and the processor can draw ${cpu.maxPowerW} W.`, `散热器的散热能力是 ${cooler.ratedW} W，而处理器最高可达 ${cpu.maxPowerW} W。`));
+        t(`${cpu.name} is likely to overheat with this cooler`, `用这款散热器，${cpu.name} 很可能会过热`),
+        [handles, t(`The processor needs ${cpu.basePowerW} W even at base speed and can use up to ${max} W.`, `处理器在基础频率下就需要 ${cpu.basePowerW} W，最高可达 ${max} W。`), choose].join(t(' ', '')));
+    } else if (watts < max) {
+      add('warning', 'cooler-power', ['cooler', 'cpu'],
+        t(`${cpu.name} may overheat with this cooler`, `用这款散热器，${cpu.name} 可能会过热`),
+        [handles, t(`The processor can use up to ${max} W, so it may get too hot and slow down in long, heavy work.`, `处理器最高可达 ${max} W，长时间高负载时可能会过热并降速。`), choose].join(t(' ', '')));
     }
   }
   let mount: Mount | null = null;

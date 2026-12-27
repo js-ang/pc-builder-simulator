@@ -43,7 +43,7 @@ GitHub then checks the file and updates the site in a few minutes. If something 
   - `aiTokens`: `tg128` for Llama 2 7B Q4_0 from the [llama.cpp results](https://github.com/ggml-org/llama.cpp/discussions/10879).
 - **Prices**: `priceUSD`, with the date in `priceDate` and the link in `priceSource`. `priceType` is `street` (current shop price), `older` (undated listing) or `launch`.
 - **Sockets**: without spaces, such as `AM5` or `LGA1851`. A new socket or memory type works as soon as the parts use the same name.
-- **`ratedW`** in `cooler.json`: only the maker's own heat rating. Use `null` if the maker gives none.
+- **`ratedW`** in `cooler.json`: only the maker's own heat rating. Use `null` if the maker gives none; the overheating reminder then estimates it from the size (`coolingPower` in `src/rules/compat.ts`). Also use `null` when the figure is not believable for the size, as with the 290 W given for the Thermaltake TH120 V2.
 - **`front`** in `case.json`: `mesh`, `glass`, `wood`, `sff` (small case) or `open` (open frame). `maxCoolerHeightMm` and `expansionSlots` may be `null` when the maker gives no limit.
 - **`fanSides`** in `case.json` (optional): how many fans of each size fit on each side, using `front`, `top`, `side`, `rear`, `bottom`, `shroud` (above the power supply) and `chamber` (behind the board). The totals must match `fanMounts`. Add it when a case mixes 120 mm and 140 mm fans, otherwise the fan check is only approximate.
 - **`withRadiator`** in `case.json` (optional): the longest graphics card and the number of 2.5-inch drives that still fit once a radiator is in, for small cases that say so.

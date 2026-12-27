@@ -211,7 +211,7 @@ export interface Build {
 
 export interface Issue {
   /** error = will not work together. warning = works, with a catch. note = could not be checked. */
-  level: 'error' | 'warning' | 'note';
+  level: 'error' | 'warning';
   code: string;
   parts: Category[];
   title: string;

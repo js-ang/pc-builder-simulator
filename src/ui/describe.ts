@@ -1,6 +1,7 @@
 // Turns part records into words.
 import { settings } from '../data.ts';
 import { lang, say, sayNote, t } from '../i18n.ts';
+import { coolingPower } from '../rules/compat.ts';
 import type { Term } from './terms.ts';
 import type { AnyPart, Category, Cooler, Cpu, Fan, Gpu, Motherboard, PcCase, Psu, Ram, Storage } from '../types.ts';
 
@@ -119,8 +120,8 @@ export function specs(c: Category, part: AnyPart): SpecGroup[] {
       break;
     }
     case 'cooler': {
-      const p = part as Cooler, d = p.details ?? {};
-      group('Cooling', ['Type', 'coolerKind', p.kind], ['Radiator', 'radiator', p.radiatorMm ? `${p.radiatorMm} mm` : undefined], ['Heat rating', 'heatRating', unit(p.ratedW, 'W')]);
+      const p = part as Cooler, d = p.details ?? {}, heat = coolingPower(p);
+      group('Cooling', ['Type', 'coolerKind', p.kind], ['Radiator', 'radiator', p.radiatorMm ? `${p.radiatorMm} mm` : undefined], ['Heat rating', 'heatRating', heat.estimate ? [`About ${heat.watts} W`, { text: 'Estimated from its size', small: true }] : `${heat.watts} W`]);
       group('Fans', ['Fans', 'fanSize', p.fans ? `${p.fans} × ${p.fanSizeMm} mm` : 'None'], ['Fan speed', 'fanSpeed', p.fans ? span(d.fanRpm, 'RPM') : undefined], ['Noise', 'noise', p.fans ? span(d.noiseDb, 'dB') : undefined]);
       group('Fit', ['Sockets', 'coolerSockets', p.sockets.join(', ')], ['Height', 'coolerHeight', p.heightMm ? `${p.heightMm} mm` : undefined], ['Weight', null, weight(d.weightG)]);
       group('Look', ['Lighting', 'rgb', p.rgb ? 'RGB' : 'None'], ['Screen', null, d.screen ? 'Yes' : undefined], ['Released', null, year]);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PARTS } from '../src/data.ts';
 import { bestFanPlan, fanPlan, checkBuild, estimatedPowerW } from '../src/rules/compat.ts';
 import type { Build } from '../src/types.ts';
 import { goodBuild, part } from './helpers.ts';
@@ -92,6 +93,20 @@ describe('compatibility', () => {
     expect(all(goodBuild({ case: hyperion, cooler: ryujin, fan: [{ part: tf120, qty: 2 }] }))).toContain('warning:fan-radiator');
     expect(fanPlan(hyperion, { 140: 4, 120: 3 }, { mount: 'top', sizeMm: 360 })).toMatchObject({ front: { 140: 3 }, rear: { 140: 1 }, side: { 120: 3 } });
     expect(errors(goodBuild({ case: hyperion, fan: [{ part: tf120, qty: 3 }] }))).toEqual(['fan-count']);
+  });
+  it('knows when a radiator leaves less room for other parts', () => {
+    const cooler = part('cooler', 'TH120 V2'), terra = part('case', 'Terra'), short = PARTS.gpu.find((g) => g.lengthMm <= 200)!, long = part('gpu', 'TUF Gaming GeForce RTX 4070');
+    const codes = (change: Parameters<typeof goodBuild>[0]) => checkBuild(goodBuild({ case: terra, cooler, fan: [], ...change })).map((i) => i.code);
+    expect(codes({ gpu: short })).not.toContain('radiator-gpu-length');
+    expect(codes({ gpu: long })).toContain('radiator-gpu-length');
+    expect(codes({ gpu: long, cooler: undefined })).not.toContain('radiator-gpu-length');
+    const small = PARTS.storage.find((s) => s.formFactor === '2.5-inch')!;
+    expect(codes({ gpu: short, storage: [{ part: small, qty: 1 }] })).toContain('radiator-drives');
+  });
+  it("says when a radiator takes the place of the case's own fans", () => {
+    const gt301 = part('case', 'GT301');
+    expect(all(goodBuild({ case: gt301, cooler: PARTS.cooler.find((c) => c.radiatorMm === 360)!, fan: [] }))).toContain('warning:own-fans-radiator');
+    expect(all(goodBuild({ case: gt301, fan: [] }))).not.toContain('warning:own-fans-radiator');
   });
   it('keeps the fans that fit when others have no place', () => {
     const red = part('case', 'EVA-02'), tl = part('fan', 'Lian Li Uni Fan TL 120 (3-pack)');

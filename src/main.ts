@@ -1,6 +1,7 @@
 import '@fontsource-variable/saira/wdth.css';
 import './style.css';
-import { CATEGORIES, partById, settings } from './data.ts';
+import { oneOf, partById, settings } from './data.ts';
+import { type Lang, lang, setLang, t } from './i18n.ts';
 import { checkBuild, estimatedPowerW } from './rules/compat.ts';
 import { scoreBuild, totalUSD } from './rules/score.ts';
 import { assemble, markConflicts, single } from './three/assemble.ts';
@@ -43,8 +44,9 @@ function quantity(c: Category, part: AnyPart, by: number): void {
   changed();
 }
 
-const lists = createLists($('lists'), { choose, remove, quantity, inspect });
-const dialog = methodDialog();
+const actions = { choose, remove, quantity, inspect };
+let lists = createLists($('lists'), actions);
+let dialog = methodDialog();
 document.body.append(dialog);
 
 const stageHost = $('stage');
@@ -52,7 +54,7 @@ let stage: Stage | null = null;
 try {
   stage = new Stage(stageHost);
 } catch {
-  stageHost.append(h('p', { class: 'no-3d' }, 'This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try another browser. The lists and score still work.'));
+  stageHost.append(h('p', { class: 'no-3d', id: 'no-3d' }));
 }
 
 const tip = $('tip');
@@ -67,7 +69,7 @@ if (stage) {
     tip.hidden = !hit || !!viewing;
     if (!hit || viewing) return;
     const part = hit.partId && partById(hit.category, hit.partId);
-    tip.textContent = part ? part.name : `Choose ${CATEGORIES.find((c) => c.id === hit.category)!.one}`;
+    tip.textContent = part ? part.name : t(`Choose ${oneOf(hit.category)}`, `选择${oneOf(hit.category)}`);
     tip.style.transform = `translate(${Math.round(x + 14)}px, ${Math.round(y + 16)}px)`;
   };
 }
@@ -106,9 +108,9 @@ function render(): void {
   } else $('results').replaceChildren(...buildSummary(summary));
   $('total').replaceChildren(...buildTotal(summary));
   $('back').hidden = !viewing;
-  $('hint').textContent = viewing ? 'Drag to turn, scroll to zoom' : 'Drag to turn, scroll to zoom, click a part to look at it closely';
+  $('hint').textContent = viewing ? t('Drag to turn, scroll to zoom', '拖动旋转，滚动缩放') : t('Drag to turn, scroll to zoom, click a part to look at it closely', '拖动旋转，滚动缩放，点击部件可近看');
   const errors = issues.filter((i) => i.level === 'error');
-  const spoken = errors.map((i) => i.title).join('. ');
+  const spoken = errors.map((i) => i.title).join(t('. ', '。'));
   if ($('announce').textContent !== spoken) $('announce').textContent = spoken;
 }
 let shownCase: string | undefined = '';
@@ -118,6 +120,38 @@ function changed(): void {
   shownCase = build.case?.id;
   render();
 }
+
+/** The texts that are always on the page. Everything else is written by the lists and render(). */
+function labels(): void {
+  const name = t('PC builder simulator', '电脑装机模拟器');
+  document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
+  document.title = $('title').textContent = name;
+  $('back').textContent = t('Back to the PC', '返回整机');
+  $('parts').ariaLabel = t('Parts', '部件');
+  $('stage').ariaLabel = t('3D view', '3D 画面');
+  $('side').ariaLabel = t('Results', '结果');
+  $('languages').ariaLabel = t('Language', '语言');
+  for (const b of $('languages').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === lang()));
+  const broken = document.getElementById('no-3d');
+  if (broken) broken.textContent = t('This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or try another browser. The lists and score still work.', '这个浏览器无法启动 3D 画面。请在设置中打开硬件加速，或换一个浏览器。列表和评分仍可使用。');
+}
+function speak(l: Lang): void {
+  if (l === lang()) return;
+  setLang(l);
+  // The build, the part being viewed and the search stay as they are.
+  const saved = lists.save(), at = $('parts').scrollTop;
+  $('lists').replaceChildren();
+  lists = createLists($('lists'), actions);
+  const old = dialog;
+  dialog = methodDialog();
+  old.replaceWith(dialog);
+  labels();
+  render();
+  lists.restore(saved);
+  $('parts').scrollTop = at;
+}
+for (const b of $('languages').querySelectorAll('button')) b.addEventListener('click', () => speak(b.value as Lang));
+labels();
 
 $('back').addEventListener('click', back);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && viewing && !dialog.open) back(); });

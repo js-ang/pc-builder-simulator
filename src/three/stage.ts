@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Category } from '../types.ts';
-import { setRgbTime } from './kit.ts';
+import { setRgbTime, sweep } from './kit.ts';
 
 export interface Hit { category: Category; partId: string | null }
 /** Looks like the page's background once the picture is developed. */
@@ -77,7 +77,7 @@ export class Stage {
   show(model: THREE.Object3D, view: 'pc' | 'part', keepView = false): void {
     if (this.content) {
       this.scene.remove(this.content);
-      this.content.traverse((o) => { if (o instanceof THREE.Mesh && o.geometry instanceof THREE.TubeGeometry) o.geometry.dispose(); });
+      this.content.traverse((o) => { if (o instanceof THREE.Mesh && (o.userData.own || o.geometry instanceof THREE.TubeGeometry)) o.geometry.dispose(); });
     }
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
@@ -89,6 +89,7 @@ export class Stage {
     holder.scale.setScalar(scale);
     this.scene.add(holder);
     this.content = holder;
+    sweep();
     this.spinning = [];
     model.traverse((o) => { if (o.userData.spin) this.spinning.push(o); });
     const height = size.y * scale;

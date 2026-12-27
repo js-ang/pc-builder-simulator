@@ -61,6 +61,26 @@ const base: Record<string, Rule> = {
   name: text, brand: text, line: maybe(text), year: orNull(num), ...price,
   specsId: maybe(orNull(text)), specNote: maybe(text),
 };
+// Extra facts for the details panel. Leave out what is not known.
+const details = (fields: Record<string, Rule>): Rule => maybe((v) => {
+  const e = group(Object.fromEntries(Object.entries(fields).map(([k, r]) => [k, maybe(r)])))(v);
+  const odd = e ? undefined : Object.keys(v as object).find((k) => !(k in fields));
+  return e ?? (odd ? `→ "${odd}" is not a known field. Check the spelling` : null);
+});
+const lines = list(text), range = is((v) => Array.isArray(v) && (v.length === 1 || (v.length === 2 && v[0] <= v[1])) && v.every((n) => typeof n === 'number' && n >= 0), 'one number or a low and a high one, like [500, 2000]');
+const speeds: Rule = (v) => (typeof v === 'object' && v !== null && Object.entries(v).every(([k, n]) => !MEMORY(k) && !num(n)) ? null : 'must look like { "DDR5": 5600 }');
+const DETAILS: Record<string, Rule> = {
+  cpu: details({ architecture: text, process: text, maxMemoryMTs: speeds, pcie: text, l1: text, l2MB: num, l3MB: num, pCores: num, eCores: num, eBaseGHz: num, eBoostGHz: num, graphicsMHz: num, maxMemoryGB: num, memoryChannels: num }),
+  'gpu-chips': details({ architecture: text, process: text, cores: num, rtCores: num, aiCores: num, textureUnits: num, renderOutputs: num, cacheMB: num, boostMHz: num, memoryGbps: num, busBits: num, bandwidthGBs: num, pcie: text }),
+  gpu: details({ boostMHz: num, baseMHz: num, outputs: lines, weightG: num }),
+  motherboard: details({ pcieSlots: lines, m2: lines, ethernet: lines, wifi: text, bluetooth: text, audio: text, usbHeaders: lines, fanHeaders: count, argbHeaders: count, biosFlashback: bool, rearPorts: lines }),
+  ram: details({ timings: text, voltageV: num, standardSpeed: bool, profiles: list(one('XMP', 'EXPO')), heightMm: num }),
+  storage: details({ nand: text, nandMaker: text, nandLayers: num, controller: text, dram: text, dramMB: num, slcCacheGB: num, writeMBs: num, iopsRead: num, iopsWrite: num, iopsMeasured: bool, iopsMeasuredOnGB: num, tbw: num, warrantyYears: num, rpm: num, recording: one('CMR', 'SMR'), cacheMB: num, workloadTB: num }),
+  psu: details({ cables: one('Fully modular', 'Semi-modular', 'Fixed'), eps: num, sata: num, molex: num, cybeneticsEfficiency: text, cybeneticsNoise: text, fanless: bool, weightG: num }),
+  cooler: details({ fanRpm: range, noiseDb: range, weightG: num, screen: bool }),
+  fan: details({ rpm: range, noiseDb: range, pressureMmH2O: num, pwm: bool, plug: text, lightPlug: text, reverse: bool, weightG: num }),
+  case: details({ type: text, sidePanel: text, usb: lines, weightKg: num, volumeL: num, shroud: bool, hiddenConnectorBoards: bool }),
+};
 export const RULES: Record<string, Record<string, Rule>> = {
   cpu: { socket: SOCKET, cores: num, threads: num, baseGHz: num, boostGHz: num, basePowerW: num, maxPowerW: num, memoryTypes: list(MEMORY), integratedGraphics: orNull(text), bench: bench('gaming', 'singleCore', 'multiCore', 'blender') },
   gpu: { chip: text, vramGB: num, lengthMm: num, slots: num, fans: num, powerW: num, connectors: plugs, color: text },
@@ -70,15 +90,15 @@ export const RULES: Record<string, Record<string, Rule>> = {
   psu: { wattageW: num, formFactor: PSU_SIZE, lengthMm: num, efficiency: text, modular: bool, connectors: plugs, color: text },
   cooler: { kind: one('Air', 'Liquid'), radiatorMm: orNull(num), heightMm: orNull(num), fanSizeMm: num, fans: count, sockets: list(SOCKET), ratedW: orNull(num), ratedSource: orNull(url), rgb: bool, color: text },
   fan: { sizeMm: num, perPack: num, airflowCFM: orNull(num), rgb: bool, color: text },
-  case: { motherboards: list(BOARD), depthMm: num, widthMm: num, heightMm: num, maxGpuLengthMm: num, maxCoolerHeightMm: orNull(num), maxPsuLengthMm: orNull(num), psuFormFactors: list(PSU_SIZE), expansionSlots: orNull(num), bays35: count, bays25: count, fanMounts: counts, includedFans: counts, fanSides: maybe(fanSides), radiators, front: one('wood', 'mesh', 'glass', 'sff', 'open'), psuPosition: one('bottom', 'behind', 'front', 'sandwich'), color: text },
+  case: { motherboards: list(BOARD), depthMm: num, widthMm: num, heightMm: num, maxGpuLengthMm: num, maxCoolerHeightMm: orNull(num), maxPsuLengthMm: orNull(num), psuFormFactors: list(PSU_SIZE), expansionSlots: orNull(num), bays35: count, bays25: count, fanMounts: counts, includedFans: counts, fanSides: maybe(fanSides), radiators, withRadiator: maybe(group({ maxGpuLengthMm: num, bays25: count })), front: one('wood', 'mesh', 'glass', 'sff', 'open'), psuPosition: one('bottom', 'behind', 'front', 'sandwich'), color: text },
 };
 
-const CHIP: Record<string, Rule> = { chip: text, vramGB: num, vramType: text, powerW: num, ...price, bench: bench('fps1080', 'fps1440', 'fps2160', 'blender', 'premiere', 'aiTokens') };
+const CHIP: Record<string, Rule> = { details: DETAILS['gpu-chips']!, chip: text, vramGB: num, vramType: text, powerW: num, ...price, bench: bench('fps1080', 'fps1440', 'fps2160', 'blender', 'premiere', 'aiTokens') };
 
 export function checkPart(category: string, part: Record<string, unknown>): string[] {
   // A card may leave its price out. It then shows the price of its chip.
   const ownPrice = category !== 'gpu' || Object.keys(price).some((k) => k in part);
-  const rules = category === 'gpu-chips' ? CHIP : { ...base, ...(ownPrice ? {} : Object.fromEntries(Object.keys(price).map((k) => [k, maybe(price[k]!)]))), ...RULES[category]! };
+  const rules = category === 'gpu-chips' ? CHIP : { ...base, ...(ownPrice ? {} : Object.fromEntries(Object.keys(price).map((k) => [k, maybe(price[k]!)]))), ...RULES[category]!, details: DETAILS[category]! };
   const errors: string[] = [];
   for (const [field, rule] of Object.entries(rules)) {
     const v = part[field];

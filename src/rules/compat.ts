@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import type { Build, Category, FanSide, Issue, Mount, PcCase } from '../types.ts';
 
 /** Power set aside for the motherboard, memory, drives and fans. */
@@ -105,18 +106,18 @@ export function checkBuild(b: Build): Issue[] {
   const socketOk = !cpu || !mb || cpu.socket === mb.socket;
   if (cpu && mb && !socketOk) {
     add('error', 'socket', ['cpu', 'motherboard'],
-      `${cpu.name} does not fit the ${mb.name}`,
-      `The processor uses socket ${cpu.socket}, but the board has ${mb.socket}. Choose an ${cpu.socket} motherboard or a processor for ${mb.socket}.`);
+      t(`${cpu.name} does not fit the ${mb.name}`, `${cpu.name} 装不进 ${mb.name}`),
+      t(`The processor uses socket ${cpu.socket}, but the board has ${mb.socket}. Choose an ${cpu.socket} motherboard or a processor for ${mb.socket}.`, `处理器使用 ${cpu.socket} 插槽，但主板是 ${mb.socket}。请选择 ${cpu.socket} 主板，或适用于 ${mb.socket} 的处理器。`));
   }
   if (b.ram && mb && b.ram.part.memoryType !== mb.memoryType) {
     add('error', 'memory-type', ['ram', 'motherboard'],
-      `${b.ram.part.memoryType} memory does not fit ${mb.memoryType} slots`,
-      `The ${mb.name} only takes ${mb.memoryType}. Choose ${mb.memoryType} memory or a ${b.ram.part.memoryType} motherboard.`);
+      t(`${b.ram.part.memoryType} memory does not fit ${mb.memoryType} slots`, `${b.ram.part.memoryType} 内存插不进 ${mb.memoryType} 插槽`),
+      t(`The ${mb.name} only takes ${mb.memoryType}. Choose ${mb.memoryType} memory or a ${b.ram.part.memoryType} motherboard.`, `${mb.name} 只支持 ${mb.memoryType}。请选择 ${mb.memoryType} 内存，或支持 ${b.ram.part.memoryType} 的主板。`));
   }
   if (b.ram && cpu && !mb && !cpu.memoryTypes.includes(b.ram.part.memoryType)) {
     add('error', 'memory-cpu', ['ram', 'cpu'],
-      `${cpu.name} does not support ${b.ram.part.memoryType} memory`,
-      `Choose ${cpu.memoryTypes.join(' or ')} memory.`);
+      t(`${cpu.name} does not support ${b.ram.part.memoryType} memory`, `${cpu.name} 不支持 ${b.ram.part.memoryType} 内存`),
+      t(`Choose ${cpu.memoryTypes.join(' or ')} memory.`, `请选择 ${cpu.memoryTypes.join(' 或 ')} 内存。`));
   }
 
   // Memory slots and capacity
@@ -125,13 +126,13 @@ export function checkBuild(b: Build): Issue[] {
     const total = sticks * b.ram.part.gbPerStick;
     if (sticks > mb.memorySlots) {
       add('error', 'memory-slots', ['ram', 'motherboard'],
-        `${sticks} memory sticks, but only ${mb.memorySlots} slots`,
-        `Use fewer kits, or a board with at least ${sticks} memory slots.`);
+        t(`${sticks} memory sticks, but only ${mb.memorySlots} slots`, `有 ${sticks} 条内存，但只有 ${mb.memorySlots} 个插槽`),
+        t(`Use fewer kits, or a board with at least ${sticks} memory slots.`, `请减少内存套装，或选择至少有 ${sticks} 个内存插槽的主板。`));
     }
     if (total > mb.maxMemoryGB) {
       add('error', 'memory-max', ['ram', 'motherboard'],
-        `${total} GB is more memory than the board supports`,
-        `The ${mb.name} takes up to ${mb.maxMemoryGB} GB.`);
+        t(`${total} GB is more memory than the board supports`, `${total} GB 超出主板支持的内存容量`),
+        t(`The ${mb.name} takes up to ${mb.maxMemoryGB} GB.`, `${mb.name} 最多支持 ${mb.maxMemoryGB} GB。`));
     }
   }
 
@@ -142,60 +143,60 @@ export function checkBuild(b: Build): Issue[] {
   const sata = count((s) => s.formFactor !== 'M.2');
   if (mb && m2 > mb.m2Slots) {
     add('error', 'm2-slots', ['storage', 'motherboard'],
-      `${m2} M.2 drives, but only ${mb.m2Slots} M.2 slots`,
-      `Remove ${m2 - mb.m2Slots}, or choose a board with more M.2 slots.`);
+      t(`${m2} M.2 drives, but only ${mb.m2Slots} M.2 slots`, `有 ${m2} 个 M.2 硬盘，但只有 ${mb.m2Slots} 个 M.2 插槽`),
+      t(`Remove ${m2 - mb.m2Slots}, or choose a board with more M.2 slots.`, `请移除 ${m2 - mb.m2Slots} 个，或选择 M.2 插槽更多的主板。`));
   }
   if (mb && sata > mb.sataPorts) {
     add('error', 'sata-ports', ['storage', 'motherboard'],
-      `${sata} SATA drives, but only ${mb.sataPorts} SATA ports`,
-      `Remove ${sata - mb.sataPorts}, or choose a board with more SATA ports.`);
+      t(`${sata} SATA drives, but only ${mb.sataPorts} SATA ports`, `有 ${sata} 个 SATA 硬盘，但只有 ${mb.sataPorts} 个 SATA 接口`),
+      t(`Remove ${sata - mb.sataPorts}, or choose a board with more SATA ports.`, `请移除 ${sata - mb.sataPorts} 个，或选择 SATA 接口更多的主板。`));
   }
   if (pc) {
     const big = count((s) => s.formFactor === '3.5-inch');
     const small = count((s) => s.formFactor === '2.5-inch');
     if (big > pc.bays35) {
       add('error', 'bays-35', ['storage', 'case'],
-        `No room for ${big} hard ${big === 1 ? 'drive' : 'drives'}`,
-        `The ${pc.name} holds ${pc.bays35 || 'no'} 3.5-inch ${pc.bays35 === 1 ? 'drive' : 'drives'}. Use fewer or choose another case.`);
+        t(`No room for ${big} hard ${big === 1 ? 'drive' : 'drives'}`, `放不下 ${big} 个机械硬盘`),
+        t(`The ${pc.name} holds ${pc.bays35 || 'no'} 3.5-inch ${pc.bays35 === 1 ? 'drive' : 'drives'}. Use fewer or choose another case.`, `${pc.name} ${pc.bays35 ? `可装 ${pc.bays35} 个 3.5 英寸硬盘` : '不能装 3.5 英寸硬盘'}。请减少数量或选择其他机箱。`));
     } else if (small > pc.bays25 + pc.bays35 - big) {
       add('error', 'bays-25', ['storage', 'case'],
-        `No room for ${small} 2.5-inch ${small === 1 ? 'drive' : 'drives'}`,
-        `The ${pc.name} has ${pc.bays25 + pc.bays35 - big} free drive mounts.`);
+        t(`No room for ${small} 2.5-inch ${small === 1 ? 'drive' : 'drives'}`, `放不下 ${small} 个 2.5 英寸硬盘`),
+        t(`The ${pc.name} has ${pc.bays25 + pc.bays35 - big} free drive mounts.`, `${pc.name} 还有 ${pc.bays25 + pc.bays35 - big} 个空的硬盘位。`));
     }
   }
 
   // Physical fit
   if (pc && mb && !pc.motherboards.includes(mb.formFactor)) {
     add('error', 'board-size', ['motherboard', 'case'],
-      `${mb.formFactor} board does not fit the ${pc.name}`,
-      `This case takes ${pc.motherboards.join(', ')} boards.`);
+      t(`${mb.formFactor} board does not fit the ${pc.name}`, `${mb.formFactor} 主板装不进 ${pc.name}`),
+      t(`This case takes ${pc.motherboards.join(', ')} boards.`, `这款机箱支持 ${pc.motherboards.join('、')} 主板。`));
   }
   if (pc && gpu) {
     if (gpu.lengthMm > pc.maxGpuLengthMm) {
       add('error', 'gpu-length', ['gpu', 'case'],
-        `Graphics card is ${gpu.lengthMm - pc.maxGpuLengthMm} mm too long for the case`,
-        `The card is ${gpu.lengthMm} mm and the ${pc.name} takes up to ${pc.maxGpuLengthMm} mm.`);
+        t(`Graphics card is ${Math.ceil(gpu.lengthMm - pc.maxGpuLengthMm)} mm too long for the case`, `显卡比机箱的上限长 ${Math.ceil(gpu.lengthMm - pc.maxGpuLengthMm)} mm`),
+        t(`The card is ${gpu.lengthMm} mm and the ${pc.name} takes up to ${pc.maxGpuLengthMm} mm.`, `显卡长 ${gpu.lengthMm} mm，${pc.name} 最多容纳 ${pc.maxGpuLengthMm} mm。`));
     }
     if (pc.expansionSlots !== null && Math.floor(gpu.slots) > pc.expansionSlots) {
       add('error', 'gpu-slots', ['gpu', 'case'],
-        'Graphics card is too thick for the case',
-        `It takes ${gpu.slots} slots and the ${pc.name} has ${pc.expansionSlots}.`);
+        t('Graphics card is too thick for the case', '显卡太厚，装不进机箱'),
+        t(`It takes ${gpu.slots} slots and the ${pc.name} has ${pc.expansionSlots}.`, `显卡占 ${gpu.slots} 槽，${pc.name} 只有 ${pc.expansionSlots} 槽。`));
     }
   }
   if (pc && psu) {
     const bracket = psu.formFactor.startsWith('SFX') && pc.psuFormFactors.includes('ATX');
     if (!pc.psuFormFactors.includes(psu.formFactor) && bracket) {
       add('warning', 'psu-bracket', ['psu', 'case'],
-        'Power supply needs an adapter bracket',
-        `The ${pc.name} is made for ATX power supplies. An ${psu.formFactor} one fits with an ${psu.formFactor}-to-ATX bracket, often sold separately.`);
+        t('Power supply needs an adapter bracket', '电源需要转接支架'),
+        t(`The ${pc.name} is made for ATX power supplies. An ${psu.formFactor} one fits with an ${psu.formFactor}-to-ATX bracket, often sold separately.`, `${pc.name} 是为 ATX 电源设计的。${psu.formFactor} 电源要加上 ${psu.formFactor} 转 ATX 支架才能安装，支架通常另外出售。`));
     } else if (!pc.psuFormFactors.includes(psu.formFactor)) {
       add('error', 'psu-size', ['psu', 'case'],
-        `${psu.formFactor} power supply does not fit the ${pc.name}`,
-        `This case takes ${pc.psuFormFactors.join(' or ')} power supplies.`);
+        t(`${psu.formFactor} power supply does not fit the ${pc.name}`, `${psu.formFactor} 电源装不进 ${pc.name}`),
+        t(`This case takes ${pc.psuFormFactors.join(' or ')} power supplies.`, `这款机箱支持 ${pc.psuFormFactors.join(' 或 ')} 电源。`));
     } else if (pc.maxPsuLengthMm && psu.lengthMm > pc.maxPsuLengthMm) {
       add('error', 'psu-length', ['psu', 'case'],
-        'Power supply is too long for the case',
-        `It is ${psu.lengthMm} mm and the ${pc.name} takes up to ${pc.maxPsuLengthMm} mm.`);
+        t('Power supply is too long for the case', '电源太长，装不进机箱'),
+        t(`It is ${psu.lengthMm} mm and the ${pc.name} takes up to ${pc.maxPsuLengthMm} mm.`, `电源长 ${psu.lengthMm} mm，${pc.name} 最多容纳 ${pc.maxPsuLengthMm} mm。`));
     }
   }
 
@@ -203,64 +204,84 @@ export function checkBuild(b: Build): Issue[] {
   const socket = cpu?.socket ?? mb?.socket;
   if (cooler && socket && !cooler.sockets.includes(socket)) {
     add('error', 'cooler-socket', ['cooler', cpu ? 'cpu' : 'motherboard'],
-      `${cooler.name} does not mount on ${socket}`,
-      `It fits ${cooler.sockets.join(', ')}.`);
+      t(`${cooler.name} does not mount on ${socket}`, `${cooler.name} 不能装在 ${socket} 上`),
+      t(`It fits ${cooler.sockets.join(', ')}.`, `它支持 ${cooler.sockets.join('、')}。`));
   }
   if (cooler && cpu) {
     if (cooler.ratedW === null) {
       add('note', 'cooler-unrated', ['cooler'],
-        'Cooling power not checked',
-        `There is no heat rating on file for the ${cooler.name}, so it can't be compared with this processor.`);
+        t('Cooling power not checked', '未检查散热能力'),
+        t(`There is no heat rating on file for the ${cooler.name}, so it can't be compared with this processor.`, `没有 ${cooler.name} 的散热能力数据，所以无法和这款处理器比较。`));
     } else if (cooler.ratedW < cpu.basePowerW) {
       add('error', 'cooler-power', ['cooler', 'cpu'],
-        `${cooler.name} is too weak for the ${cpu.name}`,
-        `It is rated for ${cooler.ratedW} W and the processor needs ${cpu.basePowerW} W at base speed.`);
+        t(`${cooler.name} is too weak for the ${cpu.name}`, `${cooler.name} 压不住 ${cpu.name}`),
+        t(`It is rated for ${cooler.ratedW} W and the processor needs ${cpu.basePowerW} W at base speed.`, `它的散热能力是 ${cooler.ratedW} W，而处理器在基础频率下就需要 ${cpu.basePowerW} W。`));
     } else if (cooler.ratedW < cpu.maxPowerW) {
       add('warning', 'cooler-power', ['cooler', 'cpu'],
-        'Processor may slow down under long heavy loads',
-        `The cooler is rated for ${cooler.ratedW} W and the processor can draw ${cpu.maxPowerW} W.`);
+        t('Processor may slow down under long heavy loads', '长时间高负载时，处理器可能会降速'),
+        t(`The cooler is rated for ${cooler.ratedW} W and the processor can draw ${cpu.maxPowerW} W.`, `散热器的散热能力是 ${cooler.ratedW} W，而处理器最高可达 ${cpu.maxPowerW} W。`));
     }
   }
   let mount: Mount | null = null;
   if (cooler && pc) {
     if (cooler.kind === 'Air' && pc.maxCoolerHeightMm !== null && cooler.heightMm! > pc.maxCoolerHeightMm) {
       add('error', 'cooler-height', ['cooler', 'case'],
-        `Cooler is ${Math.ceil(cooler.heightMm! - pc.maxCoolerHeightMm)} mm too tall for the case`,
-        `It is ${cooler.heightMm} mm and the ${pc.name} takes up to ${pc.maxCoolerHeightMm} mm.`);
+        t(`Cooler is ${Math.ceil(cooler.heightMm! - pc.maxCoolerHeightMm)} mm too tall for the case`, `散热器比机箱的上限高 ${Math.ceil(cooler.heightMm! - pc.maxCoolerHeightMm)} mm`),
+        t(`It is ${cooler.heightMm} mm and the ${pc.name} takes up to ${pc.maxCoolerHeightMm} mm.`, `散热器高 ${cooler.heightMm} mm，${pc.name} 最多容纳 ${pc.maxCoolerHeightMm} mm。`));
     }
     if (cooler.kind === 'Liquid') {
       mount = radiatorMount(pc, cooler.radiatorMm!);
       if (!mount) {
         const sizes = [...new Set(Object.values(pc.radiators).flat())].sort((x, y) => x - y);
         add('error', 'radiator', ['cooler', 'case'],
-          `No place for a ${cooler.radiatorMm} mm radiator`,
-          sizes.length ? `The ${pc.name} takes ${sizes.join(', ')} mm radiators.` : `The ${pc.name} takes no radiator.`);
+          t(`No place for a ${cooler.radiatorMm} mm radiator`, `没有位置安装 ${cooler.radiatorMm} mm 冷排`),
+          sizes.length ? t(`The ${pc.name} takes ${sizes.join(', ')} mm radiators.`, `${pc.name} 支持 ${sizes.join('、')} mm 冷排。`) : t(`The ${pc.name} takes no radiator.`, `${pc.name} 不能安装冷排。`));
       } else if (mount === 'front' && gpu && gpu.lengthMm <= pc.maxGpuLengthMm && gpu.lengthMm > pc.maxGpuLengthMm - FRONT_RADIATOR_MM) {
         add('warning', 'radiator-gpu', ['cooler', 'gpu', 'case'],
-          'Radiator and graphics card may touch',
-          `The radiator goes behind the front panel and takes about ${FRONT_RADIATOR_MM} mm of the ${pc.maxGpuLengthMm} mm meant for the card. Measure before buying.`);
+          t('Radiator and graphics card may touch', '冷排和显卡可能会碰到'),
+          t(`The radiator goes behind the front panel and takes about ${FRONT_RADIATOR_MM} mm of the ${pc.maxGpuLengthMm} mm meant for the card. Measure before buying.`, `冷排装在前面板后方，会占用显卡 ${pc.maxGpuLengthMm} mm 空间中的约 ${FRONT_RADIATOR_MM} mm。购买前请先量好尺寸。`));
       }
     }
   }
 
+  const tight = pc?.withRadiator;
+  if (pc && mount && tight) {
+    const small = count((s) => s.formFactor === '2.5-inch');
+    if (gpu && gpu.lengthMm > tight.maxGpuLengthMm && gpu.lengthMm <= pc.maxGpuLengthMm) {
+      add('error', 'radiator-gpu-length', ['cooler', 'gpu', 'case'],
+        t('Graphics card leaves no room for the radiator', '显卡太长，放不下冷排'),
+        t(`With a radiator, the ${pc.name} takes cards up to ${tight.maxGpuLengthMm} mm. This one is ${gpu.lengthMm} mm. Choose a shorter card or an air cooler.`, `装上冷排后，${pc.name} 最多容纳 ${tight.maxGpuLengthMm} mm 的显卡，而这张长 ${gpu.lengthMm} mm。请选择较短的显卡或风冷散热器。`));
+    }
+    if (small > tight.bays25 && small <= pc.bays25) {
+      add('error', 'radiator-drives', ['cooler', 'storage', 'case'],
+        t('2.5-inch drives leave no room for the radiator', '2.5 英寸硬盘占用了冷排的位置'),
+        t(`With a radiator, the ${pc.name} holds ${tight.bays25 || 'no'} 2.5-inch drives. Use an M.2 drive or an air cooler.`, `装上冷排后，${pc.name} ${tight.bays25 ? `只能装 ${tight.bays25} 个 2.5 英寸硬盘` : '不能装 2.5 英寸硬盘'}。请改用 M.2 硬盘或风冷散热器。`));
+    }
+  }
+
   // Case fans
+  if (pc && !b.fan.length && mount && !fansFit(pc, allFans(pc, []), { mount, sizeMm: cooler!.radiatorMm! })) {
+    add('warning', 'own-fans-radiator', ['cooler', 'case'],
+      t("The radiator takes the place of some of the case's own fans", '冷排会取代部分机箱附送的风扇'),
+      t('The radiator brings its own fans. Take out the case fans that are in its way. The 3D view leaves them out.', '冷排自带风扇，请拆下挡住它的机箱风扇。这些风扇不会显示在 3D 画面中。'));
+  }
   if (pc && b.fan.length) {
     const fans = allFans(pc, b.fan);
     const wrong = b.fan.find((f) => !pc.fanMounts[f.part.sizeMm]);
     const included = Object.values(pc.includedFans).reduce((x, y) => x + y, 0);
     if (wrong) {
       add('error', 'fan-size', ['fan', 'case'],
-        `No ${wrong.part.sizeMm} mm fan mounts in the ${pc.name}`,
-        `Choose ${Object.entries(pc.fanMounts).filter(([, n]) => n).map(([s]) => s).join(' or ')} mm fans.`);
+        t(`No ${wrong.part.sizeMm} mm fan mounts in the ${pc.name}`, `${pc.name} 没有 ${wrong.part.sizeMm} mm 风扇位`),
+        t(`Choose ${Object.entries(pc.fanMounts).filter(([, n]) => n).map(([s]) => s).join(' or ')} mm fans.`, `请选择 ${Object.entries(pc.fanMounts).filter(([, n]) => n).map(([s]) => s).join(' 或 ')} mm 风扇。`));
     } else if (!fansFit(pc, fans, null)) {
       add('error', 'fan-count', ['fan', 'case'],
-        'Too many fans for the case',
-        `The ${pc.name} holds ${Object.entries(pc.fanMounts).filter(([, n]) => n).map(([s, n]) => `${n} × ${s} mm`).join(' or ')}${included ? `, and ${included} ${included === 1 ? 'is' : 'are'} already fitted` : ''}. Remove some. The 3D view leaves out fans without a place.`);
+        t('Too many fans for the case', '风扇太多，机箱装不下'),
+        t(`The ${pc.name} holds ${Object.entries(pc.fanMounts).filter(([, n]) => n).map(([s, n]) => `${n} × ${s} mm`).join(' or ')}${included ? `, and ${included} ${included === 1 ? 'is' : 'are'} already fitted` : ''}. Remove some. The 3D view leaves out fans without a place.`, `${pc.name} 可装 ${Object.entries(pc.fanMounts).filter(([, n]) => n).map(([s, n]) => `${n} × ${s} mm`).join(' 或 ')}${included ? `，其中已装有 ${included} 个` : ''}。请移除一些。没有位置的风扇不会显示在 3D 画面中。`));
     } else if (mount && cooler?.radiatorMm) {
       if (!fansFit(pc, fans, { mount, sizeMm: cooler.radiatorMm })) {
         add('warning', 'fan-radiator', ['fan', 'cooler', 'case'],
-          'The radiator needs some of the fan positions',
-          'With the radiator fitted, not every case fan has a place. Remove a fan pack, or take out some of the fans that came with the case. The 3D view leaves out fans without a place.');
+          t('The radiator needs some of the fan positions', '冷排会占用部分风扇位'),
+          t('With the radiator fitted, not every case fan has a place. Remove a fan pack, or take out some of the fans that came with the case. The 3D view leaves out fans without a place.', '装上冷排后，部分机箱风扇就没有位置了。请移除一包风扇，或拆下一些机箱附送的风扇。没有位置的风扇不会显示在 3D 画面中。'));
       }
     }
   }
@@ -270,33 +291,33 @@ export function checkBuild(b: Build): Issue[] {
     const need = estimatedPowerW(b);
     if (need > psu.wattageW) {
       add('error', 'psu-watts', ['psu', gpu ? 'gpu' : 'cpu'],
-        `Power supply is too small by ${need - psu.wattageW} W`,
-        `These parts can draw about ${need} W and the ${psu.name} gives ${psu.wattageW} W.`);
+        t(`Power supply is too small by ${need - psu.wattageW} W`, `电源功率不足，还差 ${need - psu.wattageW} W`),
+        t(`These parts can draw about ${need} W and the ${psu.name} gives ${psu.wattageW} W.`, `这些部件最多约需 ${need} W，而 ${psu.name} 只提供 ${psu.wattageW} W。`));
     } else if (need * 1.2 > psu.wattageW) {
       add('warning', 'psu-headroom', ['psu'],
-        'Little power to spare',
-        `These parts can draw about ${need} W. A power supply of ${Math.ceil((need * 1.2) / 50) * 50} W or more leaves room for short peaks.`);
+        t('Little power to spare', '电源余量很小'),
+        t(`These parts can draw about ${need} W. A power supply of ${Math.ceil((need * 1.2) / 50) * 50} W or more leaves room for short peaks.`, `这些部件最多约需 ${need} W。${Math.ceil((need * 1.2) / 50) * 50} W 或以上的电源，才有余量应付短暂的峰值。`));
     }
   }
   if (psu && gpu) {
     const c = gpu.connectors;
-    const unsure = psu.specNote || gpu.specNote ? ' Not every plug count here comes from the maker, so check before buying.' : '';
+    const unsure = psu.specNote || gpu.specNote ? t(' Not every plug count here comes from the maker, so check before buying.', '部分接口数量并非来自厂商，购买前请确认。') : '';
     if (c.pcie16 && !psu.connectors.pcie16) {
       const plugs = adapterPlugs(gpu.powerW);
       if (psu.connectors.pcie8 >= plugs) {
         add('warning', 'gpu-adapter', ['gpu', 'psu'],
-          'Graphics card needs its adapter cable',
-          `The ${psu.name} has no 16-pin plug. Use the adapter supplied with the card, which takes about ${plugs} of the 8-pin plugs.${unsure}`);
+          t('Graphics card needs its adapter cable', '显卡需要使用附送的转接线'),
+          t(`The ${psu.name} has no 16-pin plug. Use the adapter supplied with the card, which takes about ${plugs} of the 8-pin plugs.${unsure}`, `${psu.name} 没有 16 针接口。请使用显卡附送的转接线，约占用 ${plugs} 个 8 针接口。${unsure}`));
       } else {
         add('error', 'gpu-plug', ['gpu', 'psu'],
-          'Power supply has no plug for this graphics card',
-          `The card needs one 16-pin plug, or about ${plugs} 8-pin plugs through an adapter. The ${psu.name} has ${psu.connectors.pcie8} 8-pin plugs.${unsure}`);
+          t('Power supply has no plug for this graphics card', '电源没有适合这张显卡的接口'),
+          t(`The card needs one 16-pin plug, or about ${plugs} 8-pin plugs through an adapter. The ${psu.name} has ${psu.connectors.pcie8} 8-pin plugs.${unsure}`, `显卡需要一个 16 针接口，或通过转接线使用约 ${plugs} 个 8 针接口。${psu.name} 有 ${psu.connectors.pcie8} 个 8 针接口。${unsure}`));
       }
     } else if (c.pcie8 + (c.pcie6 ?? 0) > psu.connectors.pcie8) {
       // An 8-pin plug on a power supply splits, so it also serves a 6-pin socket.
       add('error', 'gpu-plug', ['gpu', 'psu'],
-        'Not enough power plugs for the graphics card',
-        `The card needs ${c.pcie8 + (c.pcie6 ?? 0)} ${c.pcie6 ? '8-pin or 6-pin' : '8-pin'} plugs and the ${psu.name} has ${psu.connectors.pcie8}.${unsure}`);
+        t('Not enough power plugs for the graphics card', '显卡的供电接口不够'),
+        t(`The card needs ${c.pcie8 + (c.pcie6 ?? 0)} ${c.pcie6 ? '8-pin or 6-pin' : '8-pin'} plugs and the ${psu.name} has ${psu.connectors.pcie8}.${unsure}`, `显卡需要 ${c.pcie8 + (c.pcie6 ?? 0)} 个 ${c.pcie6 ? '8 针或 6 针' : '8 针'}接口，而 ${psu.name} 只有 ${psu.connectors.pcie8} 个。${unsure}`));
     }
   }
 

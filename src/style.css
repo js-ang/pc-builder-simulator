@@ -9,7 +9,7 @@
   --fault: #ff7a6d;
   --care: #f2ae49;
   color-scheme: dark;
-  font-family: "Saira Variable", "Segoe UI", sans-serif;
+  font-family: "Saira Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
   font-size: 15px;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
@@ -30,7 +30,12 @@ a { color: var(--lamp); text-underline-offset: 3px; }
 #parts { overflow-y: auto; border-right: 1px solid var(--line); scrollbar-gutter: stable; }
 #side { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
 #parts, #results { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-h1 { font-size: 20px; font-weight: 650; font-stretch: 112%; padding: 18px 20px 14px; }
+#parts header { padding: 18px 20px 14px; }
+h1 { font-size: 20px; font-weight: 650; font-stretch: 112%; }
+#languages { display: flex; gap: 14px; margin-top: 4px; font-size: 14px; color: var(--dim); }
+#languages button { padding: 2px 0 3px; border-bottom: 2px solid transparent; }
+#languages button:hover { color: var(--text); }
+#languages [aria-pressed="true"] { color: var(--lamp); border-color: var(--lamp); }
 
 /* Parts lists. Chosen parts light up, everything else stays in the dark. */
 .slot { border-top: 1px solid var(--line); }
@@ -49,7 +54,7 @@ h1 { font-size: 20px; font-weight: 650; font-stretch: 112%; padding: 18px 20px 1
 .finder input { flex: 1 0 100%; }
 .finder input::placeholder { color: var(--dim); opacity: 1; }
 .finder select { flex: 1 1 110px; }
-.finder select[aria-label="Sort"] { flex-basis: 150px; }
+.finder .sort { flex-basis: 150px; }
 .finder p { display: flex; gap: 14px; justify-content: space-between; flex: 1 0 100%; font-size: 13px; color: var(--dim); }
 .finder .link { white-space: nowrap; }
 .parts { padding: 4px 0 10px; background: #121820; }
@@ -131,11 +136,25 @@ h1 { font-size: 20px; font-weight: 650; font-stretch: 112%; padding: 18px 20px 1
 .facts-price span { font-size: 15px; font-weight: 400; color: var(--dim); margin-left: 10px; }
 .facts-basis { font-size: 13px; color: var(--dim); margin-top: 3px; }
 .facts-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.specs { display: grid; grid-template-columns: minmax(96px, auto) 1fr; margin-top: 5px; }
-.specs dt, .specs dd { padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.specs dt { color: var(--dim); padding-right: 14px; }
-.specs dd { text-align: right; font-weight: 500; }
-.marks dd a { display: block; font-weight: 400; font-size: 12.5px; }
+.facts-hint { margin-top: 18px; font-size: 13px; color: var(--dim); }
+#results .fact-group { margin-top: 20px; }
+#results .facts-hint + .fact-group { margin-top: 12px; }
+#results .fact-group h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.fact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 14px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.fact dt { color: var(--dim); }
+.fact .value { display: grid; justify-items: end; text-align: right; font-weight: 500; }
+.fact .value a, .fact .small { font-weight: 400; font-size: 12.5px; }
+.fact .small, .fact .missing { color: var(--dim); }
+.fact .missing { font-weight: 400; }
+.term { text-decoration: underline dotted #6d8197; text-underline-offset: 4px; }
+.value .term { text-align: right; }
+.term:hover { color: var(--text); text-decoration-color: currentcolor; }
+.term[aria-expanded="true"] { color: var(--lamp); text-decoration: underline solid; }
+.lesson { grid-column: 1 / -1; margin: 8px 0 6px; padding: 11px 13px 12px; background: var(--raise); border-radius: 4px; color: #c9d4df; line-height: 1.5; }
+.lesson strong { display: block; color: var(--text); font-weight: 600; margin-bottom: 3px; }
+.lesson ul { margin-top: 9px; }
+.lesson li { display: grid; grid-template-columns: minmax(74px, 36%) 1fr; gap: 12px; padding: 4px 0; border-top: 1px solid #35424f; font-size: 13px; }
+.lesson li span:first-child { color: var(--dim); }
 
 .method-dialog { margin: auto; width: min(640px, calc(100vw - 40px)); max-height: 86vh; padding: 26px 30px 28px; background: var(--panel); color: var(--text); border: 1px solid #45566a; border-radius: 6px; }
 .method-dialog::backdrop { background: rgb(8 11 15 / .72); }
@@ -151,6 +170,9 @@ h1 { font-size: 20px; font-weight: 650; font-stretch: 112%; padding: 18px 20px 1
   body { height: auto; overflow: auto; }
   #app { display: block; height: auto; }
   #stage { height: 60vh; position: sticky; top: 0; z-index: 2; }
+  /* Leaves room to read while one part is open. */
+  #app:has(.fact) #stage { height: 34vh; }
+  #side { scroll-margin-top: 34vh; }
   #parts { overflow: visible; }
   #parts, #side { border: 0; }
 }

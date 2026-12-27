@@ -34,6 +34,7 @@ GitHub then checks the file and updates the site in a few minutes. If something 
 - **Graphics cards**: `chip` and `vramGB` must match a line in `gpu-chips.json`. For a new chip, add that line first. A card may leave out all five price values (`priceUSD`, `priceType`, `priceDate`, `priceSource`, `priceNote`) and then shows the price of its chip. `connectors` counts the power sockets: `pcie16`, `pcie8` and, on older cards, `pcie6`.
 - **`line`** (optional): the product line without the brand, such as `TUF Gaming`. Graphics cards use it in the brand menu.
 - **`specNote`** (optional): a sentence shown under the specifications, for example when a value is typical and not from the maker.
+- **`details`** (optional): the extra facts in the details panel, such as `l3MB`, `iopsRead` or `timings`. Copy the group from a similar part, change the values, and leave out what you do not know. The panel then says "Not listed", or "Not published" for drives. For drives, use the maker's page first and a published review second. If the random speed comes from a review, add `"iopsMeasured": true`, and `iopsMeasuredOnGB` when another capacity was tested. Shared facts about a graphics chip go in `gpu-chips.json`.
 - **Benchmarks** (`bench` in `cpu.json` and `gpu-chips.json`): use published results only, from the same pages as the other parts, and put the link in `sources`. If there is no result yet, write `null`. The site then says "No benchmark yet" and gives no score for that part.
   - Processors: `gaming`, `singleCore` and `multiCore` are percentages from [Tom's Hardware](https://www.tomshardware.com/reviews/cpu-hierarchy,4312.html). When a new fastest chip arrives, Tom's percentages shift for every chip, so update them all together. If a chip is not in that table, use a review that tested it next to its closest relatives: divide its result by a relative's result, multiply by the relative's percentage here, average over up to three relatives, and say so in `note`. Checked on chips with known figures, this was off by about 2% for gaming, 1% for single-core and 5% for multi-core on average. Do not use a Ryzen 5 7600X as the relative for `singleCore` or `multiCore`: Tom's table lists it far below their own reviews, so the review figures are used.
   - Graphics cards: `fps1080`, `fps1440` and `fps2160` are average frames per second at ultra settings from [Tom's Hardware](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html).
@@ -45,7 +46,14 @@ GitHub then checks the file and updates the site in a few minutes. If something 
 - **`ratedW`** in `cooler.json`: only the maker's own heat rating. Use `null` if the maker gives none.
 - **`front`** in `case.json`: `mesh`, `glass`, `wood`, `sff` (small case) or `open` (open frame). `maxCoolerHeightMm` and `expansionSlots` may be `null` when the maker gives no limit.
 - **`fanSides`** in `case.json` (optional): how many fans of each size fit on each side, using `front`, `top`, `side`, `rear`, `bottom`, `shroud` (above the power supply) and `chamber` (behind the board). The totals must match `fanMounts`. Add it when a case mixes 120 mm and 140 mm fans, otherwise the fan check is only approximate.
+- **`withRadiator`** in `case.json` (optional): the longest graphics card and the number of 2.5-inch drives that still fit once a radiator is in, for small cases that say so.
 - **Ringgit rate**: `myrPerUsd` and `myrRateDate` in `settings.json`.
+
+The lessons behind the underlined words are plain text in [`src/ui/terms.ts`](src/ui/terms.ts), and in Chinese in [`src/ui/terms.zh.ts`](src/ui/terms.zh.ts).
+
+### Chinese
+
+The site is in English and Simplified Chinese. Write new parts in English as before. Names stay as they are, and labels and values the site already knows are translated by themselves. A new sentence in `priceNote`, `specNote` or `note`, or a new value in `details`, shows in English until you add it to [`src/zh.ts`](src/zh.ts): `WORDS` holds whole values, `RULES` pieces of a value and `NOTES` sentences. Running `npm test` on your computer lists what is missing.
 
 Leave the `reference` numbers in `settings.json` alone. They fix what 100 means, so scores stay comparable over time.
 
@@ -67,8 +75,10 @@ In the repository, open **Settings**, then **Pages**, and choose **GitHub Action
 ## Sources and licences
 
 - Part specifications come from [BuildCores OpenDB](https://github.com/buildcores/buildcores-open-db), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Changes: a selection was made, some values were corrected from maker pages, and prices, benchmarks, heat ratings, and case radiator and fan details were added. The files in `data` are shared under the same licence, which does not allow commercial use.
+- Processor and graphics chip details were checked against [Wikipedia](https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors) tables (CC BY-SA 4.0). Drive details come from maker pages, Tom's Hardware reviews, [ssd-tester](https://ssd-tester.com/), the [NewMaxx drive list](https://docs.google.com/spreadsheets/d/1ExFofRZOk9BP2-gp0jtMHPmnStkHlkG_3KmqQNgwyBc/) and [pgrid](https://www.pgrid.app/us/ssds). Some board, memory and fan details come from ASUS, Gigabyte and Kingston pages and from pc-part-dataset.
 - Benchmark figures come from Tom's Hardware, ComputerBase, Notebookcheck, 3DNews, Puget Systems, Blender Open Data (CC0) and llama.cpp community results. Each part links to its sources.
 - Prices were collected on 27 December 2026 from the pages linked on each part. Where no newer US price was found, the price is from July 2025 ([pc-part-dataset](https://github.com/docyx/pc-part-dataset)) and the part says so. Most graphics cards show the cheapest price for their chip.
-- [Three.js](https://threejs.org) (MIT) draws the 3D models. The typeface is [Saira](https://github.com/Omnibus-Type/Saira) (SIL Open Font License).
+- The 3D models are drawn in code, one design per product line. No photo or model file is copied. Four graphics card designs follow product photos in [TechPowerUp](https://www.techpowerup.com/review/) reviews. The other ASUS and MSI graphics cards, and some ASUS cases, motherboards, coolers and fans, follow the makers' photos. All other designs were drawn from general knowledge of the products, so their details may differ from the real ones. The code is in `src/three`: `gpu`, `cases.ts`, `boards.ts`, `cooling.ts`, `fans.ts`, `memory.ts`, `drives.ts`, `power.ts` and `chip.ts`. Each file matches parts to designs by name. A new part whose name matches no design gets a plain model, and running `npm test` on your computer lists it.
+- [Three.js](https://threejs.org) (MIT) draws the 3D models. [polygon-clipping](https://github.com/mfogel/polygon-clipping) (MIT) cuts their panels. The typeface is [Saira](https://github.com/Omnibus-Type/Saira) (SIL Open Font License).
 
 Product names belong to their owners. This project is not connected to them.

@@ -11,7 +11,13 @@
   <body>
     <main id="app">
       <aside id="parts" aria-label="Parts">
-        <h1>PC builder simulator</h1>
+        <header>
+          <h1 id="title">PC builder simulator</h1>
+          <div id="languages" role="group" aria-label="Language">
+            <button type="button" value="en" lang="en" aria-pressed="true">English</button>
+            <button type="button" value="zh" lang="zh-CN" aria-pressed="false">中文</button>
+          </div>
+        </header>
         <div id="lists"></div>
       </aside>
       <section id="stage" aria-label="3D view">

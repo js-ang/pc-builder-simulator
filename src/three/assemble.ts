@@ -2,14 +2,22 @@
 import * as THREE from 'three';
 import { bestFanPlan, radiatorMount, type FanPlan } from '../rules/compat.ts';
 import type { AnyPart, Build, Category, Cooler, Cpu, Fan, FanSide, Gpu, Motherboard, Mount, PartMap, PcCase, Psu, Ram, Storage } from '../types.ts';
-import { M, body, box, boxes, cyl, fanModel, ghost, glass, mat, mesh, perforated, plate, smokedGlass, tube } from './kit.ts';
-import { BOARD_MM, SLOT_Y, SOCKET_AT, boardModel, caseFan, coolerTop, cpuModel, gpuModel, m2At, psuModel, radiatorModel, ramSlotX, ramStick, storageModel } from './parts.ts';
+import { caseModel, frontDepth } from './cases.ts';
+import { M, ghost, mat, tube } from './kit.ts';
+import { BOARD_MM, SLOT_Y, SOCKET_AT, boardModel, m2At, ramSlotX } from './boards.ts';
+import { coolerTop, radiatorModel } from './cooling.ts';
+import { boxedFan, fan } from './fans.ts';
+import { storageModel } from './drives.ts';
+import { ramStick } from './memory.ts';
+import { cpuModel } from './chip.ts';
+import { caseFan, gpuModel } from './parts.ts';
+import { psuModel } from './power.ts';
 
 /** Stand-in used until the user picks a case. */
 const PLACEHOLDER: Pick<PcCase, 'depthMm' | 'widthMm' | 'heightMm' | 'psuPosition' | 'front' | 'radiators' | 'fanMounts' | 'includedFans' | 'fanSides'> = {
   depthMm: 450, widthMm: 225, heightMm: 465, psuPosition: 'bottom', front: 'mesh', radiators: { top: [120, 140, 240, 280, 360, 420] }, fanMounts: {}, includedFans: {},
 };
-type Shell = typeof PLACEHOLDER & { color?: string };
+type Shell = typeof PLACEHOLDER & { color?: string; name?: string };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 function layout(c: Shell, board: [number, number]) {
@@ -32,8 +40,9 @@ function radiatorPosition(m: Mount, L: Layout, c: Shell): THREE.Vector3 {
   switch (m) {
     case 'top': return V(4, L.H - 24, L.midZ);
     case 'bottom': return V(20, L.shroud + 16, L.midZ);
-    case 'front': return V(L.D / 2 - 34, L.H / 2 + 4, L.midZ);
-    case 'side': return V((L.origin.x + 244 + L.D / 2) / 2 + 2, L.H / 2 + (c.psuPosition === 'bottom' ? 40 : 4), L.boardZ + 18);
+    case 'front': return V(L.D / 2 - 34 - frontDepth(c.name), L.H / 2 + 4, L.midZ);
+    // Between the panels of a sandwich case, the radiator stands in front of the short graphics card.
+    case 'side': if (c.psuPosition === 'sandwich') return V(L.D / 2 - 74, L.H / 2, -L.W / 2 + 18); return V((L.origin.x + 244 + L.D / 2) / 2 + 2, L.H / 2 + (c.psuPosition === 'bottom' ? 40 : 4), L.boardZ + 18);
     case 'rear': return V(-L.D / 2 + 26, L.origin.y - 70, L.midZ);
   }
 }
@@ -48,7 +57,7 @@ function plannedPositions(c: Shell, L: Layout, plan: FanPlan, rad: { m: Mount; e
       for (let i = 0; i < n; i++) {
         const mm = Number(size), mid = used + mm / 2;
         used += mm + 2;
-        const p = side === 'front' ? V(L.D / 2 - 30, L.H - 18 - mid, L.midZ)
+        const p = side === 'front' ? V(L.D / 2 - 30 - frontDepth(c.name), L.H - 18 - mid, L.midZ)
           : side === 'side' ? V((L.origin.x + 244 + L.D / 2) / 2 + 2, L.H - 20 - mid, L.boardZ + 16)
           : side === 'chamber' ? V(L.D / 2 - 90, L.H - 20 - mid, -L.W / 2 + 22)
           : side === 'rear' ? V(-L.D / 2 + 17, L.origin.y - mid + 2, L.midZ)
@@ -74,7 +83,7 @@ function fanPositions(c: Shell, L: Layout, size: number, taken: Mount | null): {
     add('bottom', 1, () => V(0, 28, L.midZ));
     return out;
   }
-  if (c.radiators.front || c.front === 'mesh' && c.psuPosition === 'bottom') add('front', fit(L.H - 34), (i) => V(L.D / 2 - 30, L.H - 18 - size / 2 - i * step, L.midZ));
+  if (c.radiators.front || c.front === 'mesh' && c.psuPosition === 'bottom') add('front', fit(L.H - 34), (i) => V(L.D / 2 - 30 - frontDepth(c.name), L.H - 18 - size / 2 - i * step, L.midZ));
   if (c.radiators.side) {
     const x = (L.origin.x + 244 + L.D / 2) / 2 + 2;
     add('side', fit(L.H - L.shroud - 24), (i) => V(x, L.H - 20 - size / 2 - i * step, L.boardZ + 16));
@@ -85,65 +94,6 @@ function fanPositions(c: Shell, L: Layout, size: number, taken: Mount | null): {
     add('bottom', fit(L.D - 40), (i) => V(L.D / 2 - 40 - size / 2 - i * step, L.shroud + 14, L.midZ));
   }
   return out;
-}
-
-function shell(c: Shell, L: Layout): THREE.Group {
-  const g = new THREE.Group();
-  const { D, W, H } = L;
-  const paint = body(c.color ?? 'black');
-  const hex = paint.color.getHex();
-  const t = 2;
-  const pass = (o: THREE.Object3D) => { o.userData.passThrough = true; o.castShadow = false; return o; };
-  const sheet = (w: number, h: number, x: number, y: number, z: number, rx: number, ry: number, m: THREE.Material) => {
-    const p = mesh(new THREE.PlaneGeometry(w, h), m, x, y, z);
-    p.rotation.set(rx, ry, 0);
-    return p;
-  };
-  // Base with feet, top frame and corner posts
-  g.add(box(D, 6, W, paint, 0, 11, 0, 2));
-  for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(box(46, 8, 20, M.rubber, x * (D / 2 - 40), 4, z * (W / 2 - 18), 2));
-  g.add(boxes(`rim:${D}:${W}:${H}`, () => [
-    [D, 8, 10, 0, H - 4, W / 2 - 5], [D, 8, 10, 0, H - 4, -W / 2 + 5], [10, 8, W, D / 2 - 5, H - 4, 0], [10, 8, W, -D / 2 + 5, H - 4, 0],
-    [10, H - 14, 10, -D / 2 + 5, H / 2 + 5, W / 2 - 5], [10, H - 14, 10, -D / 2 + 5, H / 2 + 5, -W / 2 + 5], [10, H - 14, 10, D / 2 - 5, H / 2 + 5, -W / 2 + 5],
-    ...(c.front === 'glass' ? [] : [[10, H - 14, 10, D / 2 - 5, H / 2 + 5, W / 2 - 5] as [number, number, number, number, number, number]]),
-  ], paint));
-  g.children.at(-1)!.userData.frame = true;
-  // Vented top
-  const open = c.front === 'open';
-  if (!open) g.add(pass(sheet(D - 20, W - 20, 0, H - 3, 0, -Math.PI / 2, 0, perforated(hex, D, W))));
-  // Rear wall with a fan opening
-  const fanY = L.origin.y - 60;
-  if (open) { /* An open frame has no walls. */ } else if (c.psuPosition !== 'sandwich') {
-    const rear = mesh(plate(`rear:${D}:${W}:${fanY}`, W - 18, H - 22, t, [[-L.midZ, fanY - (H / 2 + 5), Math.min(57, W / 2 - 22)]], 2), paint, -D / 2 + 3, H / 2 + 5, 0);
-    rear.rotation.y = -Math.PI / 2;
-    g.add(rear);
-  } else g.add(pass(sheet(W - 18, H - 22, -D / 2 + 2, H / 2 + 5, 0, 0, Math.PI / 2, perforated(hex, W, H))));
-  // Board tray
-  const trayH = c.psuPosition === 'bottom' ? H - L.shroud - 12 : H - 26;
-  const trayW = c.psuPosition === 'sandwich' ? 190 : c.psuPosition === 'behind' ? D - 16 : L.origin.x + 252 + D / 2;
-  g.add(box(trayW, trayH, t, paint, -D / 2 + 8 + trayW / 2 - (c.psuPosition === 'behind' ? 0 : 8), H - 10 - trayH / 2, L.boardZ - 8));
-  // Power supply cover, left open at the side so the parts inside stay visible
-  if (c.psuPosition === 'bottom') g.add(box(D - 60, t, W - 14, paint, -26, L.shroud, 0));
-  // Sides
-  if (open) return g;
-  g.add(pass(sheet(D - 14, H - 24, 0, H / 2 + 5, W / 2 - 1, 0, 0, glass)));
-  if (c.psuPosition === 'bottom' || c.psuPosition === 'front') g.add(box(D - 12, H - 22, t, paint, 0, H / 2 + 5, -W / 2 + 1));
-  else g.add(pass(sheet(D - 14, H - 24, 0, H / 2 + 5, -W / 2 + 1, 0, 0, smokedGlass)));
-  // Front
-  if (c.front === 'glass') g.add(pass(sheet(W - 12, H - 24, D / 2 - 1, H / 2 + 5, 0, 0, Math.PI / 2, glass)));
-  else if (c.front === 'wood') {
-    const n = Math.round((W - 24) / 13);
-    g.add(boxes(`slats:${D}:${W}:${H}`, () => Array.from({ length: n }, (_, i) => [9, H - 46, 7, D / 2 - 3, H / 2 + 8, -(W - 24) / 2 + ((i + 0.5) * (W - 24)) / n]), M.wood));
-    g.add(pass(sheet(W - 20, H - 40, D / 2 - 9, H / 2 + 6, 0, 0, Math.PI / 2, perforated(hex, W, H))));
-  } else if (c.front === 'sff') {
-    g.add(box(4, H * 0.55, W - 6, body(c.color ?? 'black'), D / 2 - 1, H * 0.7, 0, 1), box(5, H * 0.32, W - 6, M.wood, D / 2 - 1, H * 0.24, 0, 1));
-  } else {
-    g.add(pass(sheet(W - 16, H - 24, D / 2 - 1, H / 2 + 5, 0, 0, Math.PI / 2, perforated(hex, W, H))));
-    g.add(box(6, 14, W - 4, paint, D / 2 - 2, 24, 0, 2));
-  }
-  // Power button and front sockets
-  g.add(cyl(5, 3, M.steel, 'y', D / 2 - 30, H + 0.5, W / 2 - 22), box(9, 2, 3.4, M.rubber, D / 2 - 52, H, W / 2 - 22), box(14, 2, 6, M.rubber, D / 2 - 72, H, W / 2 - 22));
-  return g;
 }
 
 function tag(o: THREE.Object3D, category: Category, id: string | null): THREE.Object3D {
@@ -163,7 +113,7 @@ export function assemble(b: Build): THREE.Group {
   const at = (x: number, y: number, z: number) => L.origin.clone().add(V(x, y, z));
   const sandwich = c.psuPosition === 'sandwich';
 
-  root.add(tag(b.case ? shell(c, L) : ghost(L.D, L.H - 8, L.W, 0, L.H / 2 + 4, 0), 'case', b.case?.id ?? null));
+  root.add(tag(b.case ? caseModel(b.case, L) : ghost(L.D, L.H - 8, L.W, 0, L.H / 2 + 4, 0), 'case', b.case?.id ?? null));
 
   if (b.motherboard) {
     const m = boardModel(b.motherboard);
@@ -230,8 +180,8 @@ export function assemble(b: Build): THREE.Group {
       for (const y of [-20, 20]) {
         const end = V(-b.cooler.radiatorMm! / 2 - 8, y, 24).applyMatrix4(rad.matrix);
         const out = V(-b.cooler.radiatorMm! / 2 - 8, y, 62).applyMatrix4(rad.matrix);
-        const start = top.position.clone().add(V(34, y * 0.5, 26));
-        g.add(tube([start, start.clone().add(V(26, 4, 12)), out, end], 5.5, M.rubber));
+        const start = top.position.clone().add(V(46, y * 0.5, 26));
+        g.add(tube([start, start.clone().add(V(24, 4, 12)), out, end], 5.5, M.rubber));
       }
     }
     root.add(tag(g, 'cooler', b.cooler.id));
@@ -286,7 +236,7 @@ export function assemble(b: Build): THREE.Group {
     const spots = plan && plannedPositions(c, L, plan, shares ? { m: mount!, end: b.cooler!.radiatorMm! + 44 } : null);
     const rgbCase = /RGB/.test(b.case.name);
     for (const [mm, n] of Object.entries(b.case.includedFans).sort((x, y) => Number(y[0]) - Number(x[0]))) {
-      for (let i = 0; i < n; i++) put(Number(mm), () => fanModel(Number(mm), { rgb: rgbCase, color: b.case!.color }), 'case', b.case.id);
+      for (let i = 0; i < n; i++) put(Number(mm), () => fan(boxedFan(b.case!.name), Number(mm), { rgb: rgbCase, color: b.case!.color }), 'case', b.case.id);
     }
     for (const f of b.fan) for (let i = 0; i < f.qty * f.part.perPack; i++) put(f.part.sizeMm, () => caseFan(f.part), 'fan', f.part.id);
   } else {
@@ -320,7 +270,7 @@ export function single<C extends Category>(category: C, part: PartMap[C] | AnyPa
     case 'storage': { const m = storageModel(part as Storage); m.rotation.x = -0.55; g.add(m); break; }
     case 'cooler': {
       const c = part as Cooler;
-      const top = coolerTop(c);
+      const top = coolerTop(c, -1);
       top.rotation.x = -Math.PI / 2;
       g.add(top);
       if (c.kind === 'Liquid') {
@@ -330,7 +280,7 @@ export function single<C extends Category>(category: C, part: PartMap[C] | AnyPa
         g.add(rad);
         for (const s of [-1, 1]) {
           const x = -c.radiatorMm! / 2 - 8, y = w / 2 + s * 20;
-          g.add(tube([V(-34, 28, s * 9), V(-80, 36, s * 9 + 4), V(x, y + 6, -50 + s * 8), V(x, y, -96)], 5.5, M.rubber));
+          g.add(tube([V(-46, 26, s * 10), V(-86, 34, s * 10 + 4), V(x, y + 6, -50 + s * 8), V(x, y, -96)], 5.5, M.rubber));
         }
       }
       break;

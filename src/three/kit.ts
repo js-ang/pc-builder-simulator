@@ -3,12 +3,34 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const geometries = new Map<string, THREE.BufferGeometry>();
+/** How many models back a shape or picture may have been used before it is thrown away. */
+const KEEP = 12;
+let turn = 0;
+const shelves: Shelf<{ dispose(): void }>[] = [];
+/** Keeps what was made for a model so the next one can use it again, and lets go of what has not been used lately. */
+export class Shelf<T extends { dispose(): void }> {
+  private readonly items = new Map<string, { value: T; used: number }>();
+  constructor() { shelves.push(this); }
+  get<U extends T>(key: string, make: () => U): U {
+    let item = this.items.get(key);
+    if (!item) this.items.set(key, (item = { value: make(), used: turn }));
+    item.used = turn;
+    return item.value as U;
+  }
+  sweep(): void {
+    for (const [key, { value, used }] of this.items) if (turn - used > KEEP) { value.dispose(); this.items.delete(key); }
+  }
+}
+/** Call after each new model is shown. Browsing hundreds of parts would otherwise fill the memory. */
+export function sweep(): void {
+  turn++;
+  for (const s of shelves) s.sweep();
+}
+
+const geometries = new Shelf<THREE.BufferGeometry>();
 /** Builds a geometry once and reuses it. */
 export function geo<T extends THREE.BufferGeometry>(key: string, make: () => T): T {
-  let g = geometries.get(key);
-  if (!g) geometries.set(key, (g = make()));
-  return g as T;
+  return geometries.get(key, make);
 }
 
 const materials = new Map<string, THREE.MeshStandardMaterial>();
@@ -95,12 +117,11 @@ export function fins(w: number, h: number, d: number, axis: 'x' | 'y' | 'z', pit
   return o;
 }
 
-const textures = new Map<string, THREE.Texture>();
+const textures = new Shelf<THREE.Texture>();
 /** Flat printed label, facing +z. */
 export function label(text: string, w: number, h: number, o: { color?: string; bg?: string; glow?: number; weight?: number; align?: 'left' | 'center' } = {}): THREE.Mesh {
   const key = `${text}:${w}:${h}:${JSON.stringify(o)}`;
-  let tex = textures.get(key);
-  if (!tex) {
+  const tex = textures.get(key, () => {
     const c = document.createElement('canvas');
     const s = Math.min(8, 1024 / w);
     c.width = Math.round(w * s);
@@ -117,74 +138,17 @@ export function label(text: string, w: number, h: number, o: { color?: string; b
     const widest = Math.max(...lines.map((l) => g.measureText(l).width));
     if (widest > c.width * 0.94) { size *= (c.width * 0.94) / widest; font(); }
     lines.forEach((l, i) => g.fillText(l, o.align === 'left' ? c.width * 0.03 : c.width / 2, (c.height * (i + 0.5)) / lines.length));
-    tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    textures.set(key, tex);
-  }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  });
   const m = o.glow
     ? new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: o.glow, transparent: true, roughness: 0.6 })
     : new THREE.MeshStandardMaterial({ map: tex, color: 0xb4b4b4, transparent: true, roughness: 0.75 });
   const p = mesh(geo(`plane:${w}:${h}`, () => new THREE.PlaneGeometry(w, h)), m);
   p.castShadow = false;
   return p;
-}
-
-const boards = new Map<string, THREE.MeshStandardMaterial>();
-/** Circuit board with faint copper traces. */
-export function circuit(base: string, trace: string, w: number, h: number): THREE.MeshStandardMaterial {
-  const key = `${base}:${w}:${h}`;
-  let m = boards.get(key);
-  if (m) return m;
-  const c = document.createElement('canvas');
-  c.width = w * 4;
-  c.height = h * 4;
-  const g = c.getContext('2d')!;
-  g.fillStyle = base;
-  g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = g.fillStyle = trace;
-  g.lineWidth = 2;
-  // Bundles of parallel lines with one 45 degree bend. A fixed sequence keeps every board identical.
-  let seed = 7;
-  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let b = 0; b < 46; b++) {
-    const x = next() * c.width, y = next() * c.height, len = 80 + next() * 260, bend = 30 + next() * 70, n = 3 + Math.floor(next() * 7), flat = next() > 0.5, dir = next() > 0.5 ? 1 : -1;
-    for (let i = 0; i < n; i++) {
-      const o = i * 7;
-      g.beginPath();
-      if (flat) { g.moveTo(x, y + o); g.lineTo(x + len, y + o); g.lineTo(x + len + bend, y + o + bend * dir); g.lineTo(x + len * 1.6 + bend, y + o + bend * dir); }
-      else { g.moveTo(x + o, y); g.lineTo(x + o, y + len); g.lineTo(x + o + bend * dir, y + len + bend); g.lineTo(x + o + bend * dir, y + len * 1.6 + bend); }
-      g.stroke();
-      g.beginPath();
-      g.arc(flat ? x : x + o, flat ? y + o : y, 3, 0, 7);
-      g.fill();
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  boards.set(key, (m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.15 })));
-  return m;
-}
-
-let holes: THREE.Texture | null = null;
-/** Perforated sheet metal. */
-export function perforated(color: number, w: number, h: number): THREE.MeshStandardMaterial {
-  if (!holes) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const g = c.getContext('2d')!;
-    g.fillStyle = '#fff';
-    g.fillRect(0, 0, 64, 64);
-    g.fillStyle = '#000';
-    for (const [x, y] of [[16, 16], [48, 48]] as const) { g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); }
-    holes = new THREE.CanvasTexture(c);
-    holes.wrapS = holes.wrapT = THREE.RepeatWrapping;
-  }
-  const key = `holes:${w}:${h}`;
-  let t = textures.get(key);
-  if (!t) { t = holes.clone(); t.repeat.set(w / 7, h / 7); t.anisotropy = 8; textures.set(key, t); }
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.5, alphaMap: t, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
 }
 
 export const glass = new THREE.MeshPhysicalMaterial({
@@ -233,29 +197,6 @@ export function rotor(radius: number, blades: number, depth: number, m: THREE.Ma
   });
   g.add(mesh(bladeGeo, m), cyl(hub, depth * 0.95, m, 'z'));
   g.userData.spin = true;
-  return g;
-}
-
-const bladeMat = (c: number, o = 1) => mat(c, 0.55, 0.05, o < 1 ? { side: THREE.DoubleSide, transparent: true, opacity: o } : { side: THREE.DoubleSide });
-
-/** Square cooling fan, 25 mm deep, facing +z. */
-export function fanModel(size: number, o: { rgb?: boolean; color?: string; depth?: number } = {}): THREE.Group {
-  const g = new THREE.Group();
-  const d = o.depth ?? 25, r = size / 2 - 3.5, light = o.color === 'white';
-  const frame = o.color === 'grey' ? mat(0x7d7468, 0.65, 0.05) : light ? M.white : M.plastic;
-  const holesAt = size / 2 - 7.5;
-  const f = mesh(plate(`fan${size}`, size, size, d, [[0, 0, r], ...([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map(([x, y]) => [x * holesAt, y * holesAt, 2.4] as [number, number, number])], 8), frame);
-  f.position.z = -d / 2;
-  const blades = rotor(r - 1.5, o.rgb ? 9 : 7, d * 0.62, o.rgb ? bladeMat(0xdfe8f0, 0.5) : o.color === 'grey' ? bladeMat(0x4b382c) : light ? bladeMat(0xe8ebee) : bladeMat(0x22272d));
-  blades.position.z = 1.5;
-  g.add(f, blades);
-  g.add(boxes(`struts:${size}:${d}`, () => [[size - 10, 4, 3, 0, 0, -d / 2 + 2], [4, size - 10, 3, 0, 0, -d / 2 + 2]], frame));
-  g.add(cyl(size * 0.17, 4, frame, 'z', 0, 0, -d / 2 + 2.5));
-  if (o.rgb) {
-    const ring = geo(`ring:${size}`, () => new THREE.TorusGeometry(r - 0.5, 1.7, 10, 72));
-    g.add(mesh(ring, RGB[0]!, 0, 0, d / 2), mesh(ring, RGB[2]!, 0, 0, -d / 2 + 1));
-    g.add(cyl(size * 0.09, 1, RGB[4]!, 'z', 0, 0, d * 0.31 + 2));
-  }
   return g;
 }
 
